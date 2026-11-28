@@ -141,6 +141,8 @@ export default function JobSchedulingModal({
     selectedJobType === null
       ? 0
       : Math.max(project.students.length - existingAssignments, 0);
+  const allStudentsAssigned =
+    project.students.length > 0 && unassignedStudentCount === 0;
   const projectNextEligibleAt =
     selectedJobType === null
       ? null
@@ -461,7 +463,9 @@ export default function JobSchedulingModal({
                       : hasInvalidScheduleDate
                       ? "Schedule date needs attention"
                       : millisecondsLeft > 0
-                        ? `Available in ${formatTimeLeft(millisecondsLeft)}`
+                          ? `Available again in ${formatTimeLeft(millisecondsLeft)}`
+                          : allStudentsAssigned
+                            ? "All students have an assignment"
                         : "Available now"}
                   </p>
                 </div>
@@ -469,20 +473,19 @@ export default function JobSchedulingModal({
                   {missingPartTimeCooldownColumn
                     ? "Add the part_time_next_run_at timestamp column in Supabase to enable the 3-day cooldown."
                     : nextEligibleAt
-                    ? `Next allowed date: ${formatDate(nextEligibleAt)}`
+                      ? `${allStudentsAssigned ? "All students are assigned. " : ""}Next schedule: ${formatDate(nextEligibleAt)}`
+                      : allStudentsAssigned
+                        ? "No next schedule date is saved yet."
                     : "No cooldown is set yet; this first schedule is available now."}
                 </p>
               </div>
 
               {(selectedJobs.length === 0 ||
-                project.students.length === 0 ||
-                unassignedStudentCount === 0) && (
+                project.students.length === 0) && (
                 <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs leading-5 text-slate-400">
                   {selectedJobs.length === 0
                     ? `Add ${selectedTypeName} jobs to this project before scheduling.`
-                    : project.students.length === 0
-                      ? "Add students to this project before scheduling."
-                      : `All students already have a ${selectedTypeName} job assignment.`}
+                    : "Add students to this project before scheduling."}
                 </p>
               )}
 
