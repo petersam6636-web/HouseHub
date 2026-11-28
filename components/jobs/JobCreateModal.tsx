@@ -13,6 +13,7 @@ type JobType = "daily" | "part-time";
 type JobCreateModalProps = {
   jobType: JobType;
   projectId: string;
+  scheduledDays: string[];
   onClose: () => void;
   onCreated: (job: DailyJob | PartTimeJob) => void;
 };
@@ -22,37 +23,17 @@ type JobFormValues = {
   description: string;
   level: string;
   semester: string;
-  job_day: string;
   start_time: string;
   end_time: string;
 };
-
-const weekdays = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
-
-function getLocalTime() {
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, "0");
-  const minutes = String(now.getMinutes()).padStart(2, "0");
-
-  return `${hours}:${minutes}`;
-}
 
 function createInitialValues(): JobFormValues {
   return {
     job_name: "",
     description: "",
     level: "",
-    semester: "",
-    job_day: "",
-    start_time: getLocalTime(),
+    semester: "All",
+    start_time: "",
     end_time: "",
   };
 }
@@ -63,6 +44,7 @@ const inputClass =
 export default function JobCreateModal({
   jobType,
   projectId,
+  scheduledDays,
   onClose,
   onCreated,
 }: JobCreateModalProps) {
@@ -76,9 +58,7 @@ export default function JobCreateModal({
   const jobLabel = isDaily ? "daily job" : "part-time job";
   const canContinue =
     form.job_name.trim().length > 0 && form.level.trim().length > 0;
-  const canSubmit =
-    form.semester.trim().length > 0 &&
-    (isDaily || form.job_day.length > 0);
+  const canSubmit = form.semester.trim().length > 0;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -151,7 +131,7 @@ export default function JobCreateModal({
           description: form.description.trim() || null,
           level: form.level.trim(),
           semester: form.semester.trim(),
-          job_day: form.job_day,
+          job_day: scheduledDays.slice(0, 2).join("/"),
           start_time: form.start_time || null,
           end_time: form.end_time || null,
         };
@@ -303,37 +283,10 @@ export default function JobCreateModal({
                     onChange={(event) =>
                       updateField("semester", event.target.value)
                     }
-                    placeholder="e.g. 1"
+                    placeholder="All"
                     className={inputClass}
                   />
                 </div>
-
-                {!isDaily && (
-                  <div>
-                    <label
-                      htmlFor="job-day"
-                      className="mb-2 block text-xs font-medium text-slate-300"
-                    >
-                      Scheduled day
-                    </label>
-                    <select
-                      id="job-day"
-                      required
-                      value={form.job_day}
-                      onChange={(event) =>
-                        updateField("job_day", event.target.value)
-                      }
-                      className={`${inputClass} [color-scheme:dark]`}
-                    >
-                      <option value="">Select a day</option>
-                      {weekdays.map((day) => (
-                        <option key={day} value={day}>
-                          {day}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
 
                 <div>
                   <label

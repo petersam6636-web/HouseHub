@@ -33,9 +33,32 @@ export default function JobsDashboard({
     useState<"daily" | "part-time" | null>(null);
   const { setProjects } = useApp();
 
-  const dailyJobs = project.daily_jobs ?? [];
-  const partTimeJobs = project.part_time_jobs ?? [];
+  const allDailyJobs = project.daily_jobs ?? [];
+  const allPartTimeJobs = project.part_time_jobs ?? [];
+  const dailyJobs = useMemo(
+    () =>
+      [...allDailyJobs]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 10),
+    [allDailyJobs]
+  );
+  const partTimeJobs = useMemo(
+    () =>
+      [...allPartTimeJobs]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 10),
+    [allPartTimeJobs]
+  );
   const students = project.students ?? [];
+  const configuredPartTimeDays = (project.part_time || "Wednesday/Friday")
+    .split("/")
+    .map((day) => day.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  const scheduledDays =
+    configuredPartTimeDays.length > 0
+      ? configuredPartTimeDays
+      : ["Wednesday", "Friday"];
 
   const openCreateModal = (jobType: "daily" | "part-time") => {
     setActiveTab(jobType);
@@ -50,13 +73,23 @@ export default function JobsDashboard({
         if ("job_day" in job) {
           return {
             ...currentProject,
-            part_time_jobs: [...currentProject.part_time_jobs, job],
+            part_time_jobs: [
+              job,
+              ...currentProject.part_time_jobs.filter(
+                (currentJob) => currentJob.id !== job.id
+              ),
+            ],
           };
         }
 
         return {
           ...currentProject,
-          daily_jobs: [...currentProject.daily_jobs, job],
+          daily_jobs: [
+            job,
+            ...currentProject.daily_jobs.filter(
+              (currentJob) => currentJob.id !== job.id
+            ),
+          ],
         };
       })
     );
@@ -105,8 +138,8 @@ export default function JobsDashboard({
           />
 
           <JobOverviewCards
-            dailyCount={dailyJobs.length}
-            partTimeCount={partTimeJobs.length}
+            dailyCount={allDailyJobs.length}
+            partTimeCount={allPartTimeJobs.length}
             studentCount={students.length}
             assignmentCount={assignmentCount}
           />
@@ -130,8 +163,8 @@ export default function JobsDashboard({
           {activeTab === "schedule" && (
             <JobSchedulePanel
               students={students}
-              dailyJobs={dailyJobs}
-              partTimeJobs={partTimeJobs}
+              dailyJobs={allDailyJobs}
+              partTimeJobs={allPartTimeJobs}
             />
           )}
 
@@ -148,6 +181,7 @@ export default function JobsDashboard({
           key={createType}
           jobType={createType}
           projectId={project.id}
+          scheduledDays={scheduledDays}
           onClose={() => setCreateType(null)}
           onCreated={handleJobCreated}
         />

@@ -67,6 +67,18 @@ export default function JobList({
             const expanded = expandedJob === job.id;
             const assignedCount =
               assignmentCounts[job.id] ?? 0;
+            const semesterLabel =
+              job.semester.trim().toLowerCase() === "all"
+                ? "All semesters"
+                : `Semester ${job.semester}`;
+            const scheduledDays =
+              "job_day" in job
+                ? job.job_day
+                    .split("/")
+                    .map((day) => day.trim())
+                    .filter(Boolean)
+                    .slice(0, 2)
+                : [];
 
             return (
               <article
@@ -87,7 +99,7 @@ export default function JobList({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-slate-100">
+                      <h3 className="line-clamp-2 break-words text-sm font-semibold text-slate-100">
                         {job.job_name}
                       </h3>
 
@@ -111,7 +123,7 @@ export default function JobList({
                     </span>
 
                     <span className="rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-medium text-slate-400">
-                      Semester {job.semester}
+                      {semesterLabel}
                     </span>
 
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/[0.12] bg-blue-500/[0.08] px-2.5 py-1.5 text-[10px] font-medium text-blue-300">
@@ -138,7 +150,7 @@ export default function JobList({
                         </p>
                       </div>
 
-                      {"job_day" in job && (
+                      {scheduledDays.length > 0 && (
                         <div className="rounded-2xl border border-white/[0.05] bg-white/[0.02] p-3">
                           <div className="flex items-center gap-2 text-slate-500">
                             <CalendarDays size={14} />
@@ -147,9 +159,16 @@ export default function JobList({
                             </span>
                           </div>
 
-                          <p className="mt-2 text-xs font-medium capitalize text-slate-200">
-                            {job.job_day || "Not set"}
-                          </p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {scheduledDays.map((day) => (
+                              <span
+                                key={day}
+                                className="rounded-lg border border-cyan-400/[0.12] bg-cyan-500/[0.08] px-2 py-1 text-[10px] font-medium capitalize text-cyan-200"
+                              >
+                                {day}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
