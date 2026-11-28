@@ -578,8 +578,10 @@ export default function JobSchedulingModal({
                   </p>
                   <p className="mt-1 text-xs font-medium text-slate-200">
                     {formatTimeLeft(
-                      new Date(scheduleResult.nextEligibleAt).getTime() -
-                        now
+                      parseScheduleDate(
+                        scheduleResult.nextEligibleAt,
+                        selectedJobType === "daily"
+                      ).getTime() - now
                     )}
                   </p>
                   <p className="mt-1 text-[10px] text-slate-500">
