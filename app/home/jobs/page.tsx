@@ -29,7 +29,7 @@ export default function JobsPage() {
 
 function JobsPageContent() {
   const searchParams = useSearchParams();
-  const projectId = searchParams.get("projectId");
+  const projectId = searchParams.get("id") ?? searchParams.get("projectId");
   const { projects, setProjects, authenticatedId } = useApp();
   const cachedProject = useMemo(
     () => projects.find((project) => project.id === projectId) ?? null,
