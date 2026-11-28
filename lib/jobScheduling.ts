@@ -48,17 +48,33 @@ async function runScheduleProjectJobs(
   jobType: ScheduledJobType,
   enforceCooldown: boolean
 ): Promise<ScheduleProjectJobsResult> {
-  const projectColumns =
-    jobType === "daily"
-      ? "id, academic_year, daily_time"
-      : "id, academic_year, part_time_next_run_at";
-  const { data: project, error: projectError } = await supabase
-    .from("projects")
-    .select(projectColumns)
-    .eq("id", projectId)
-    .maybeSingle();
+  let project: {
+    id: string;
+    academic_year: string;
+    daily_time: string | null;
+    part_time_next_run_at: string | null;
+  } | null;
 
-  if (projectError) throw projectError;
+  if (jobType === "daily") {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("id, academic_year, daily_time")
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (error) throw error;
+    project = data ? { ...data, part_time_next_run_at: null } : null;
+  } else {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("id, academic_year, part_time_next_run_at")
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (error) throw error;
+    project = data ? { ...data, daily_time: null } : null;
+  }
+
   if (!project) throw new Error("The project could not be found.");
 
   const storedNextEligibleAt =
