@@ -14,7 +14,7 @@ export type JobNavigationTab =
 
 type JobNavigationsProps = {
   activeTab: JobNavigationTab;
-  onChange: (tab: JobNavigationTab) => void;
+  onSchedule: () => void;
   onCreate: (tab: "daily" | "part-time") => void;
 };
 
@@ -51,7 +51,7 @@ const accentClasses = {
 
 export default function JobNavigations({
   activeTab,
-  onChange,
+  onSchedule,
   onCreate,
 }: JobNavigationsProps) {
   return (
@@ -69,7 +69,7 @@ export default function JobNavigations({
             type="button"
             onClick={() =>
               item.id === "schedule"
-                ? onChange(item.id)
+                ? onSchedule()
                 : onCreate(item.id)
             }
             aria-pressed={active}

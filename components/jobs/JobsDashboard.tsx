@@ -19,6 +19,7 @@ import JobCreateModal from "./JobCreateModal";
 import JobOverviewCards from "./JobOverviewCards";
 import JobList from "./JobList";
 import JobSchedulePanel from "./JobSchedulePanel";
+import JobSchedulingModal from "./JobSchedulingModal";
 
 type JobsDashboardProps = {
   project: ProjectWithRelations;
@@ -31,6 +32,7 @@ export default function JobsDashboard({
     useState<JobNavigationTab>("daily");
   const [createType, setCreateType] =
     useState<"daily" | "part-time" | null>(null);
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
   const { setProjects } = useApp();
 
   const allDailyJobs = project.daily_jobs ?? [];
@@ -63,6 +65,11 @@ export default function JobsDashboard({
   const openCreateModal = (jobType: "daily" | "part-time") => {
     setActiveTab(jobType);
     setCreateType(jobType);
+  };
+
+  const openScheduleModal = () => {
+    setActiveTab("schedule");
+    setIsScheduleOpen(true);
   };
 
   const handleJobCreated = (job: DailyJob | PartTimeJob) => {
@@ -133,7 +140,7 @@ export default function JobsDashboard({
 
           <JobNavigations
             activeTab={activeTab}
-            onChange={setActiveTab}
+            onSchedule={openScheduleModal}
             onCreate={openCreateModal}
           />
 
@@ -184,6 +191,13 @@ export default function JobsDashboard({
           scheduledDays={scheduledDays}
           onClose={() => setCreateType(null)}
           onCreated={handleJobCreated}
+        />
+      )}
+
+      {isScheduleOpen && (
+        <JobSchedulingModal
+          project={project}
+          onClose={() => setIsScheduleOpen(false)}
         />
       )}
     </>

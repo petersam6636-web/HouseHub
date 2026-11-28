@@ -33,6 +33,7 @@ import {
   fetchProjectForUser,
   getErrorMessage,
 } from "@/lib/projectService";
+import { syncProjectJobAssignments } from "@/lib/jobScheduling";
 import { supabase } from "@/lib/supabase-client";
 
 const EMPTY_STUDENTS: StudentDetailsWithRelations[] = [];
@@ -50,6 +51,8 @@ export default function StudentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [assignmentSyncWarning, setAssignmentSyncWarning] =
+    useState<string | null>(null);
 
   const cachedProject = projects.find(
     (item: ProjectWithRelations) => item.id === projectId
@@ -344,6 +347,15 @@ export default function StudentsPage() {
           Back to dashboard
         </Link>
 
+        {assignmentSyncWarning && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-400/15 bg-amber-500/[0.05] p-3 text-xs leading-5 text-amber-200"
+          >
+            {assignmentSyncWarning}
+          </div>
+        )}
+
         {/* Project heading */}
         <section className="relative flex min-h-[180px] flex-col items-start justify-start gap-4 rounded-[22px] border border-blue-400/[0.10] bg-gradient-to-r from-[#102440] via-[#0A192D] to-[#061020] p-6 sm:min-h-[200px] sm:p-8">
           <div className="flex min-w-0 max-w-[calc(100%-3rem)] items-center gap-3">
@@ -424,6 +436,7 @@ export default function StudentsPage() {
                 student={student}
                 projectId={project.id}
                 onDeleted={handleStudentDeleted}
+                onAssignmentSyncError={setAssignmentSyncWarning}
               />
             ))}
           </section>
@@ -444,10 +457,12 @@ function StudentCard({
   student,
   projectId,
   onDeleted,
+  onAssignmentSyncError,
 }: {
   student: StudentDetailsWithRelations;
   projectId: string;
   onDeleted: (studentId: string) => void;
+  onAssignmentSyncError: (message: string) => void;
 }) {
   const image = student.profile_image;
 
@@ -481,6 +496,21 @@ function StudentCard({
     }
 
     onDeleted(student.id);
+
+    try {
+      await syncProjectJobAssignments(projectId);
+    } catch (scheduleError) {
+      console.error(
+        "Unable to update job assignments after deleting a student.",
+        scheduleError
+      );
+      onAssignmentSyncError(
+        `Student deleted, but automatic job assignment failed: ${getErrorMessage(
+          scheduleError,
+          "the scheduling request failed"
+        )}`
+      );
+    }
   }
 
   return (

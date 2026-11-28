@@ -35,6 +35,7 @@ import Header from "@/components/Header";
 import { supabase } from "@/lib/supabase-client";
 import { getErrorMessage } from "@/lib/errorMessage";
 import useApp from "@/lib/useApp";
+import { syncProjectJobAssignments } from "@/lib/jobScheduling";
 
 type Toast = {
   type: "success" | "error";
@@ -634,9 +635,25 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
 
       if (insertError) throw insertError;
 
+      let assignmentWarning: string | null = null;
+      try {
+        await syncProjectJobAssignments(projectId);
+      } catch (scheduleError) {
+        console.error(
+          "Unable to assign jobs after registering a student.",
+          scheduleError
+        );
+        assignmentWarning = getErrorMessage(
+          scheduleError,
+          "Automatic job assignment failed."
+        );
+      }
+
       setToast({
-        type: "success",
-        message: "Student registered successfully.",
+        type: assignmentWarning ? "error" : "success",
+        message: assignmentWarning
+          ? `Student registered, but automatic job assignment failed: ${assignmentWarning}`
+          : "Student registered successfully.",
       });
 
       await new Promise((resolve) => window.setTimeout(resolve, 900));
