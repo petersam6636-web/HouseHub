@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import {
   CalendarClock,
   Search,
-  Users,
   BriefcaseBusiness,
   CalendarDays,
 } from "lucide-react";
@@ -13,134 +12,95 @@ import {
 import type {
   DailyJob,
   PartTimeJob,
-  StudentDetailsWithRelations,
-  StudentPartTimeJob,
-  StudentSemesterJob,
 } from "@/types";
 
 type JobSchedulePanelProps = {
-  students: StudentDetailsWithRelations[];
   dailyJobs: DailyJob[];
   partTimeJobs: PartTimeJob[];
 };
 
-type AssignmentRow = {
+type JobRow = {
   id: string;
-  studentId: string;
   jobName: string;
-  jobType: "daily" | "part_time" | "semester";
+  description: string | null;
+  jobType: "daily" | "part_time";
   level: string;
   semester: string;
-  academicYear: string;
+  createdAt: string;
 };
 
-function getJobName(
-  assignment: StudentPartTimeJob,
-  partTimeJobs: PartTimeJob[]
-) {
-  return (
-    partTimeJobs.find(
-      (job) => job.id === assignment.part_time_job_id
-    )?.job_name ?? "Part-time job"
-  );
-}
-
 export default function JobSchedulePanel({
-  students,
   dailyJobs,
   partTimeJobs,
 }: JobSchedulePanelProps) {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
 
-  const assignments = useMemo(() => {
-    const rows: AssignmentRow[] = [];
-
-    students.forEach((student) => {
-      student.part_time_jobs.forEach((assignment) => {
-        rows.push({
-          id: assignment.id,
-          studentId: assignment.student_id,
-          jobName: getJobName(
-            assignment,
-            partTimeJobs
-          ),
-          jobType: assignment.job_type,
-          level: assignment.level,
-          semester: assignment.semester,
-          academicYear: assignment.academic_year,
-        });
-      });
-
-      student.semester_jobs
-        .filter((assignment) => assignment.job_type === "daily")
-        .forEach((assignment: StudentSemesterJob) => {
-          rows.push({
-            id: assignment.id,
-            studentId: assignment.student_id,
-            jobName:
-              dailyJobs.find(
-                (job) => job.id === assignment.psemester_job_id
-              )?.job_name ?? "Daily job",
+  const jobs = useMemo(
+    () =>
+      [
+        ...dailyJobs.map(
+          (job): JobRow => ({
+            id: job.id,
+            jobName: job.job_name,
+            description: job.description,
             jobType: "daily",
-            level: assignment.level,
-            semester: assignment.semester,
-            academicYear: assignment.academic_year,
-          });
-        });
+            level: job.level,
+            semester: job.semester,
+            createdAt: job.created_at,
+          })
+        ),
+        ...partTimeJobs.map(
+          (job): JobRow => ({
+            id: job.id,
+            jobName: job.job_name,
+            description: job.description,
+            jobType: "part_time",
+            level: job.level,
+            semester: job.semester,
+            createdAt: job.created_at,
+          })
+        ),
+      ].sort((first, second) =>
+        second.createdAt.localeCompare(first.createdAt)
+      ),
+    [dailyJobs, partTimeJobs]
+  );
 
-      student.semester_jobs
-        .filter((assignment) => assignment.job_type !== "daily")
-        .forEach((assignment: StudentSemesterJob) => {
-          rows.push({
-            id: assignment.id,
-            studentId: assignment.student_id,
-            jobName: "Semester job assignment",
-            jobType: "semester",
-            level: assignment.level,
-            semester: assignment.semester,
-            academicYear: assignment.academic_year,
-          });
-        });
-    });
-
-    return rows;
-  }, [students, dailyJobs, partTimeJobs]);
-
-  const filteredAssignments = useMemo(() => {
+  const filteredJobs = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return assignments.filter((assignment) => {
+    return jobs.filter((job) => {
       const matchesSearch =
         !query ||
-        assignment.jobName.toLowerCase().includes(query) ||
-        assignment.studentId.toLowerCase().includes(query) ||
-        assignment.academicYear.toLowerCase().includes(query);
+        job.jobName.toLowerCase().includes(query) ||
+        (job.description ?? "").toLowerCase().includes(query) ||
+        job.level.toLowerCase().includes(query);
 
       const matchesType =
         typeFilter === "all" ||
-        assignment.jobType === typeFilter;
+        job.jobType === typeFilter;
 
       return matchesSearch && matchesType;
     });
-  }, [assignments, search, typeFilter]);
+  }, [jobs, search, typeFilter]);
 
   return (
     <section className="mt-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-white">
-            Student job assignments
+            Jobs added to this project
           </h2>
 
           <p className="mt-1 text-xs text-slate-500">
-            Review recorded assignments for students in this project.
+            Review the daily and part-time jobs saved for this project.
           </p>
         </div>
 
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.03] px-3 py-1.5 text-xs text-slate-400">
-          <Users size={13} />
-          {assignments.length} assignments
+          <BriefcaseBusiness size={13} />
+          {jobs.length} jobs
         </span>
       </div>
 
@@ -155,7 +115,7 @@ export default function JobSchedulePanel({
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search job, student ID, or academic year..."
+              placeholder="Search job name, description, or level..."
               className="h-11 w-full rounded-xl border border-white/[0.07] bg-[#080E19] pl-10 pr-3 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/30"
             />
           </div>
@@ -165,21 +125,20 @@ export default function JobSchedulePanel({
             onChange={(event) => setTypeFilter(event.target.value)}
             className="h-11 rounded-xl border border-white/[0.07] bg-[#080E19] px-3 text-xs text-slate-300 outline-none focus:border-blue-400/30"
           >
-            <option value="all">All assignments</option>
+            <option value="all">All jobs</option>
             <option value="daily">Daily jobs</option>
             <option value="part_time">Part-time jobs</option>
-            <option value="semester">Semester jobs</option>
           </select>
         </div>
       </div>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0B1220]">
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_100px_120px] gap-4 border-b border-white/[0.06] bg-white/[0.02] px-5 py-3 sm:grid">
+        <div className="hidden grid-cols-[minmax(0,1.5fr)_100px_100px_120px] gap-4 border-b border-white/[0.06] bg-white/[0.02] px-5 py-3 sm:grid">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Job
           </p>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Student
+            Type
           </p>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Level
@@ -189,26 +148,28 @@ export default function JobSchedulePanel({
           </p>
         </div>
 
-        {filteredAssignments.length === 0 ? (
+        {filteredJobs.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] text-slate-500">
               <CalendarClock size={20} />
             </div>
 
             <p className="mt-4 text-sm font-semibold text-slate-300">
-              No assignments found
+              {jobs.length === 0 ? "No jobs added yet" : "No jobs found"}
             </p>
 
             <p className="mt-2 text-xs text-slate-500">
-              Student job assignments will appear here when available.
+              {jobs.length === 0
+                ? "Jobs you add to this project will appear here."
+                : "Try changing the search or job type filter."}
             </p>
           </div>
         ) : (
           <div className="divide-y divide-white/[0.05]">
-            {filteredAssignments.map((assignment) => (
+            {filteredJobs.map((job) => (
               <div
-                key={assignment.id}
-                className="grid grid-cols-1 gap-3 px-5 py-4 transition hover:bg-white/[0.02] sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_100px_120px] sm:items-center sm:gap-4"
+                key={`${job.jobType}-${job.id}`}
+                className="grid grid-cols-1 gap-3 px-5 py-4 transition hover:bg-white/[0.02] sm:grid-cols-[minmax(0,1.5fr)_100px_100px_120px] sm:items-center sm:gap-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-400/10 bg-blue-500/[0.08] text-blue-300">
@@ -217,22 +178,21 @@ export default function JobSchedulePanel({
 
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-slate-200">
-                      {assignment.jobName}
+                      {job.jobName}
                     </p>
 
-                    <p className="mt-1 text-[10px] capitalize text-slate-500">
-                      {assignment.jobType.replace("_", " ")}
+                    <p className="mt-1 truncate text-[10px] text-slate-500">
+                      {job.description || "No description added"}
                     </p>
                   </div>
                 </div>
 
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-300">
-                    Student {assignment.studentId.slice(0, 8)}
-                  </p>
-
-                  <p className="mt-1 truncate text-[10px] text-slate-600">
-                    {assignment.academicYear}
+                <div>
+                  <span className="text-[10px] text-slate-500 sm:hidden">
+                    Type
+                  </span>
+                  <p className="text-xs capitalize text-slate-300">
+                    {job.jobType.replace("_", " ")}
                   </p>
                 </div>
 
@@ -241,7 +201,7 @@ export default function JobSchedulePanel({
                     Level
                   </span>
                   <p className="text-xs text-slate-300">
-                    {assignment.level}
+                    {job.level}
                   </p>
                 </div>
 
@@ -250,7 +210,9 @@ export default function JobSchedulePanel({
                     Semester
                   </span>
                   <p className="text-xs text-slate-300">
-                    {assignment.semester}
+                    {job.semester.toLowerCase() === "all"
+                      ? "All"
+                      : job.semester}
                   </p>
                 </div>
               </div>
@@ -266,9 +228,8 @@ export default function JobSchedulePanel({
         />
 
         <p className="text-[10px] leading-5 text-slate-500">
-          This view displays assignments already recorded in your
-          student relationships. It does not create or change
-          assignments in the database.
+          This list contains only daily and part-time job records added
+          to this project.
         </p>
       </div>
     </section>

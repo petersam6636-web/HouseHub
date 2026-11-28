@@ -191,7 +191,6 @@ export default function JobsDashboard({
 
           {activeTab === "schedule" && (
             <JobSchedulePanel
-              students={students}
               dailyJobs={allDailyJobs}
               partTimeJobs={allPartTimeJobs}
             />
