@@ -129,6 +129,9 @@ export default function JobSchedulingModal({
     selectedJobType === null
       ? null
       : getNextEligibleDate(project, selectedJobType);
+  const missingPartTimeCooldownColumn =
+    selectedJobType === "part_time" &&
+    project.part_time_next_run_at === undefined;
   const nextEligibleAt =
     scheduleResult?.nextEligibleAt ?? projectNextEligibleAt;
   const nextEligibleTime = nextEligibleAt
@@ -147,6 +150,7 @@ export default function JobSchedulingModal({
     selectedJobs.length > 0 &&
     project.students.length > 0 &&
     unassignedStudentCount > 0 &&
+    !missingPartTimeCooldownColumn &&
     !hasInvalidScheduleDate &&
     millisecondsLeft === 0;
 
@@ -418,7 +422,9 @@ export default function JobSchedulingModal({
                     }
                   />
                   <p className="text-xs font-semibold text-slate-200">
-                    {hasInvalidScheduleDate
+                    {missingPartTimeCooldownColumn
+                      ? "Part-time cooldown is not configured"
+                      : hasInvalidScheduleDate
                       ? "Schedule date needs attention"
                       : millisecondsLeft > 0
                         ? `Available in ${formatTimeLeft(millisecondsLeft)}`
@@ -426,7 +432,9 @@ export default function JobSchedulingModal({
                   </p>
                 </div>
                 <p className="mt-1 text-[10px] text-slate-500">
-                  {nextEligibleAt
+                  {missingPartTimeCooldownColumn
+                    ? "Add the part_time_next_run_at timestamp column in Supabase to enable the 3-day cooldown."
+                    : nextEligibleAt
                     ? `Next allowed date: ${formatDate(nextEligibleAt)}`
                     : "No cooldown is set yet; this first schedule is available now."}
                 </p>
