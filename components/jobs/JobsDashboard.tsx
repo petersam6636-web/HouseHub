@@ -4,12 +4,18 @@
 import { useMemo, useState } from "react";
 
 import Header from "@/components/Header";
-import type { ProjectWithRelations } from "@/types";
+import useApp from "@/lib/useApp";
+import type {
+  DailyJob,
+  PartTimeJob,
+  ProjectWithRelations,
+} from "@/types";
 
 import JobsHeroSection from "./JobsHeroSection";
 import JobNavigations, {
   type JobNavigationTab,
 } from "./JobNavigations";
+import JobCreateModal from "./JobCreateModal";
 import JobOverviewCards from "./JobOverviewCards";
 import JobList from "./JobList";
 import JobSchedulePanel from "./JobSchedulePanel";
@@ -23,10 +29,38 @@ export default function JobsDashboard({
 }: JobsDashboardProps) {
   const [activeTab, setActiveTab] =
     useState<JobNavigationTab>("daily");
+  const [createType, setCreateType] =
+    useState<"daily" | "part-time" | null>(null);
+  const { setProjects } = useApp();
 
   const dailyJobs = project.daily_jobs ?? [];
   const partTimeJobs = project.part_time_jobs ?? [];
   const students = project.students ?? [];
+
+  const openCreateModal = (jobType: "daily" | "part-time") => {
+    setActiveTab(jobType);
+    setCreateType(jobType);
+  };
+
+  const handleJobCreated = (job: DailyJob | PartTimeJob) => {
+    setProjects((currentProjects) =>
+      currentProjects.map((currentProject) => {
+        if (currentProject.id !== project.id) return currentProject;
+
+        if ("job_day" in job) {
+          return {
+            ...currentProject,
+            part_time_jobs: [...currentProject.part_time_jobs, job],
+          };
+        }
+
+        return {
+          ...currentProject,
+          daily_jobs: [...currentProject.daily_jobs, job],
+        };
+      })
+    );
+  };
 
   const assignmentCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -67,6 +101,7 @@ export default function JobsDashboard({
           <JobNavigations
             activeTab={activeTab}
             onChange={setActiveTab}
+            onCreate={openCreateModal}
           />
 
           <JobOverviewCards
@@ -74,7 +109,6 @@ export default function JobsDashboard({
             partTimeCount={partTimeJobs.length}
             studentCount={students.length}
             assignmentCount={assignmentCount}
-            activeTab={activeTab}
           />
 
           {activeTab === "daily" && (
@@ -108,6 +142,16 @@ export default function JobsDashboard({
           </footer>
         </div>
       </main>
+
+      {createType && (
+        <JobCreateModal
+          key={createType}
+          jobType={createType}
+          projectId={project.id}
+          onClose={() => setCreateType(null)}
+          onCreated={handleJobCreated}
+        />
+      )}
     </>
   );
 }
