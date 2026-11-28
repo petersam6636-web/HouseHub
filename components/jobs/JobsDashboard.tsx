@@ -149,7 +149,7 @@ export default function JobsDashboard({
         <div className="mx-auto w-full max-w-6xl">
           <Link
             href={`/home/${project.id}`}
-            className="group inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+            className="group inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
           >
             <ArrowLeft
               size={15}

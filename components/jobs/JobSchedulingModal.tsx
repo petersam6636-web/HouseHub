@@ -39,16 +39,20 @@ function getNextEligibleDate(
     : project.part_time_next_run_at;
 }
 
-function parseScheduleDate(value: string) {
+function parseScheduleDate(value: string, compareByDate = false) {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
-  return dateOnly
+  const date = dateOnly
     ? new Date(
         Number(dateOnly[1]),
         Number(dateOnly[2]) - 1,
         Number(dateOnly[3])
       )
     : new Date(value);
+
+  return compareByDate && Number.isFinite(date.getTime())
+    ? new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    : date;
 }
 
 function formatDate(value: string) {
@@ -147,7 +151,10 @@ export default function JobSchedulingModal({
   const nextEligibleAt =
     scheduleResult?.nextEligibleAt ?? projectNextEligibleAt;
   const nextEligibleTime = nextEligibleAt
-    ? parseScheduleDate(nextEligibleAt).getTime()
+    ? parseScheduleDate(
+        nextEligibleAt,
+        selectedJobType === "daily"
+      ).getTime()
     : null;
   const hasInvalidScheduleDate =
     nextEligibleAt !== null &&

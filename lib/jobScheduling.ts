@@ -46,10 +46,22 @@ function hashValue(value: string) {
   return hash;
 }
 
-function getScheduleDateTime(value: string) {
+function getScheduleDateTime(value: string, compareByDate = false) {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
-  if (!dateOnly) return new Date(value).getTime();
+  if (!dateOnly) {
+    const dateTime = new Date(value);
+
+    if (!compareByDate || !Number.isFinite(dateTime.getTime())) {
+      return dateTime.getTime();
+    }
+
+    return new Date(
+      dateTime.getFullYear(),
+      dateTime.getMonth(),
+      dateTime.getDate()
+    ).getTime();
+  }
 
   const [, year, month, day] = dateOnly;
   const date = new Date(Number(year), Number(month) - 1, Number(day));
@@ -104,7 +116,10 @@ async function runScheduleProjectJobs(
       ? project.daily_time
       : project.part_time_next_run_at;
   const nextEligibleTime = storedNextEligibleAt
-    ? getScheduleDateTime(storedNextEligibleAt)
+    ? getScheduleDateTime(
+        storedNextEligibleAt,
+        jobType === "daily"
+      )
     : null;
 
   if (

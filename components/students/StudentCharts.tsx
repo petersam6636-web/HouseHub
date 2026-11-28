@@ -114,10 +114,17 @@ export default function StudentCharts({
     ).length,
   }));
 
-  const totalTypes = Math.max(
-    transactionTypes.reduce((sum, item) => sum + item.count, 0),
-    1,
+  const totalTypes = transactionTypes.reduce(
+    (sum, item) => sum + item.count,
+    0,
   );
+  const smallestSegment = transactionTypes
+    .filter((item) => item.count > 0)
+    .reduce(
+      (smallest, item) => Math.min(smallest, (item.count / totalTypes) * 360),
+      360,
+    );
+  const gapDegrees = Math.min(3, smallestSegment / 2);
 
   const colors = [
     "#3b82f6",
@@ -127,16 +134,23 @@ export default function StudentCharts({
     "#64748b",
   ];
 
-  const gradientParts: string[] = [];
+  const gradientParts: string[] = [
+    `#0b1424 0deg ${gapDegrees / 2}deg`,
+  ];
   let currentPercent = 0;
 
   transactionTypes.forEach((item, index) => {
-    if (item.count === 0) return;
+    if (item.count === 0 || totalTypes === 0) return;
 
     const percent = (item.count / totalTypes) * 100;
-
+    const startDegrees = currentPercent * 3.6;
+    const endDegrees = (currentPercent + percent) * 3.6;
     gradientParts.push(
-      `${colors[index]} ${currentPercent}% ${currentPercent + percent}%`,
+      `${colors[index]} ${startDegrees + gapDegrees / 2}deg ${endDegrees - gapDegrees / 2}deg`,
+      `#0b1424 ${endDegrees - gapDegrees / 2}deg ${Math.min(
+        endDegrees + gapDegrees / 2,
+        360,
+      )}deg`,
     );
 
     currentPercent += percent;
@@ -206,7 +220,10 @@ export default function StudentCharts({
           <div className="relative size-36 shrink-0">
             <div
               className="size-full rounded-full"
-              style={{ background: doughnutBackground }}
+              style={{
+                background: doughnutBackground,
+                backgroundColor: "#0b1424",
+              }}
             />
 
             <div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-[#0b1424]">

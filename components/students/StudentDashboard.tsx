@@ -87,7 +87,7 @@ function StudentDashboardContent() {
 
             <Link
               href={studentsHref}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
             >
               <ArrowLeft size={15} />
               Back to students
@@ -121,7 +121,7 @@ function StudentDashboardContent() {
 
             <Link
               href={studentsHref}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
             >
               <ArrowLeft size={15} />
               Back to students

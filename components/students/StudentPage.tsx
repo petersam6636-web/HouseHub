@@ -180,7 +180,7 @@ export default function StudentsPage() {
           {projectId && (
             <Link
               href={`/home/${projectId}`}
-              className="mb-4 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+              className="mb-4 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
             >
               <ArrowLeft size={15} />
               Back to dashboard
@@ -210,7 +210,7 @@ export default function StudentsPage() {
       <main className="flex min-h-[calc(100dvh-72px)] items-center justify-center px-3 py-4 text-white">
         <Link
           href={projectId ? `/home/${projectId}` : "/home/project"}
-          className="fixed left-3 top-[88px] z-40 inline-flex h-10 items-center gap-2 rounded-xl border border-blue-400/15 bg-[#0A192D]/95 px-3 text-xs font-medium text-slate-300 shadow-lg backdrop-blur transition hover:border-blue-400/30 hover:text-white sm:left-6"
+          className="fixed left-3 top-[88px] z-40 inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424]/95 px-3.5 text-xs font-medium text-slate-300 shadow-lg backdrop-blur transition hover:border-blue-400/30 hover:text-white sm:left-6"
         >
           <ArrowLeft size={15} />
           {projectId ? "Back to dashboard" : "Back to projects"}
@@ -256,7 +256,7 @@ export default function StudentsPage() {
       <main className="flex min-h-[calc(100dvh-72px)] w-full items-center justify-center overflow-hidden px-3 py-4 text-white sm:px-5">
         <Link
           href={`/home/${project.id}`}
-          className="fixed left-3 top-[88px] z-40 inline-flex h-10 items-center gap-2 rounded-xl border border-blue-400/15 bg-[#0A192D]/95 px-3 text-xs font-medium text-slate-300 shadow-lg backdrop-blur transition hover:border-blue-400/30 hover:text-white sm:left-6"
+          className="fixed left-3 top-[88px] z-40 inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424]/95 px-3.5 text-xs font-medium text-slate-300 shadow-lg backdrop-blur transition hover:border-blue-400/30 hover:text-white sm:left-6"
         >
           <ArrowLeft size={15} />
           Back to dashboard
@@ -343,7 +343,7 @@ export default function StudentsPage() {
       <div className="mx-auto w-full max-w-6xl space-y-4">
         <Link
           href={`/home/${project.id}`}
-          className="inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+          className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
         >
           <ArrowLeft size={15} />
           Back to dashboard

@@ -32,6 +32,12 @@ type Props = {
 
 const chartTextColor = "#94A3B8";
 const chartGridColor = "rgba(148, 163, 184, 0.08)";
+const chartJobLevels = ["100", "200", "300"];
+
+function getChartJobLevel(level: string) {
+  const match = /(?:^|\D)(100|200|300)(?:\D|$)/.exec(level.trim());
+  return match?.[1] ?? null;
+}
 
 const chartOptions = {
   responsive: true,
@@ -177,12 +183,7 @@ export default function ProjectCharts({ project }: Props) {
     ],
   };
 
-  const jobLevels = Array.from(
-    new Set([
-      ...dailyJobs.map((job) => job.level),
-      ...partTimeJobs.map((job) => job.level),
-    ])
-  ).filter(Boolean);
+  const jobLevels = chartJobLevels;
 
   const jobsByLevelData = {
     labels: jobLevels,
@@ -191,7 +192,9 @@ export default function ProjectCharts({ project }: Props) {
         label: "Daily jobs",
         data: jobLevels.map(
           (level) =>
-            dailyJobs.filter((job) => job.level === level).length
+            dailyJobs.filter(
+              (job) => getChartJobLevel(job.level) === level
+            ).length
         ),
         backgroundColor: "#3B82F6",
         borderRadius: 8,
@@ -201,7 +204,9 @@ export default function ProjectCharts({ project }: Props) {
         label: "Part-time jobs",
         data: jobLevels.map(
           (level) =>
-            partTimeJobs.filter((job) => job.level === level).length
+            partTimeJobs.filter(
+              (job) => getChartJobLevel(job.level) === level
+            ).length
         ),
         backgroundColor: "#06B6D4",
         borderRadius: 8,
@@ -300,7 +305,9 @@ export default function ProjectCharts({ project }: Props) {
 
   const hasGenderData = students.length > 0;
   const hasTransactionData = transactions.length > 0;
-  const hasJobLevelData = jobLevels.length > 0;
+  const hasJobLevelData = [...dailyJobs, ...partTimeJobs].some(
+    (job) => getChartJobLevel(job.level) !== null
+  );
 
   return (
     <>
@@ -374,6 +381,10 @@ export default function ProjectCharts({ project }: Props) {
                   ...axisOptions.scales.y,
                   stacked: true,
                 },
+              },
+              interaction: {
+                mode: "index",
+                intersect: false,
               },
             }}
           />

@@ -255,16 +255,20 @@ export default function JobCreateModal({
                   >
                     Level
                   </label>
-                  <input
+                  <select
                     id="job-level"
                     required
                     value={form.level}
                     onChange={(event) =>
                       updateField("level", event.target.value)
                     }
-                    placeholder="e.g. 100"
-                    className={inputClass}
-                  />
+                    className={`${inputClass} [color-scheme:dark]`}
+                  >
+                    <option value="">Select a level</option>
+                    <option value="100">100</option>
+                    <option value="200">200</option>
+                    <option value="300">300</option>
+                  </select>
                 </div>
               </>
             ) : (

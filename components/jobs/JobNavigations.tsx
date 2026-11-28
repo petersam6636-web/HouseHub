@@ -78,9 +78,7 @@ export default function JobNavigations({
             }`}
           >
             <div
-              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]} ${
-                active ? "ring-2 ring-inset ring-blue-400/50" : ""
-              }`}
+              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]}`}
             >
               <Icon size={20} />
             </div>

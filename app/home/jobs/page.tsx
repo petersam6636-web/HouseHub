@@ -135,7 +135,7 @@ function JobsPageContent() {
             </p>
             <Link
               href={projectId ? `/home/${projectId}` : "/home/project"}
-              className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
+              className="mt-6 inline-flex items-center justify-center rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
             >
               Back to project
             </Link>
