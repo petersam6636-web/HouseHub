@@ -326,7 +326,7 @@ export default function ProjectDashboardBento({ project }: Props) {
     </Link>
 
     <Link
-      href={`/home/${projectId}/jobs?id=${projectId}`}
+      href={`/home/jobs?projectId=${projectId}`}
       className="group flex flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/[0.12] bg-cyan-500/[0.08] text-cyan-300 transition-colors group-hover:bg-cyan-500/[0.14]">
