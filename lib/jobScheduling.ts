@@ -46,6 +46,25 @@ function hashValue(value: string) {
   return hash;
 }
 
+function getScheduleDateTime(value: string) {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (!dateOnly) return new Date(value).getTime();
+
+  const [, year, month, day] = dateOnly;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+
+  if (
+    date.getFullYear() !== Number(year) ||
+    date.getMonth() !== Number(month) - 1 ||
+    date.getDate() !== Number(day)
+  ) {
+    return Number.NaN;
+  }
+
+  return date.getTime();
+}
+
 async function runScheduleProjectJobs(
   projectId: string,
   jobType: ScheduledJobType,
@@ -85,7 +104,7 @@ async function runScheduleProjectJobs(
       ? project.daily_time
       : project.part_time_next_run_at;
   const nextEligibleTime = storedNextEligibleAt
-    ? new Date(storedNextEligibleAt).getTime()
+    ? getScheduleDateTime(storedNextEligibleAt)
     : null;
 
   if (
@@ -266,10 +285,20 @@ async function runScheduleProjectJobs(
   let updatedNextEligibleAt = storedNextEligibleAt;
 
   if (enforceCooldown) {
-    const intervalDays = jobType === "daily" ? 31 : 3;
-    updatedNextEligibleAt = new Date(
-      Date.now() + intervalDays * 24 * 60 * 60 * 1000
-    ).toISOString();
+    if (jobType === "daily") {
+      const nextRunDate = new Date();
+      nextRunDate.setDate(nextRunDate.getDate() + 31);
+      updatedNextEligibleAt = [
+        nextRunDate.getFullYear(),
+        String(nextRunDate.getMonth() + 1).padStart(2, "0"),
+        String(nextRunDate.getDate()).padStart(2, "0"),
+      ].join("-");
+    } else {
+      updatedNextEligibleAt = new Date(
+        Date.now() + 3 * 24 * 60 * 60 * 1000
+      ).toISOString();
+    }
+
     const cooldownUpdate =
       jobType === "daily"
         ? { daily_time: updatedNextEligibleAt }

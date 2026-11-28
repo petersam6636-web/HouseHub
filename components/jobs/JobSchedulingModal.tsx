@@ -39,8 +39,20 @@ function getNextEligibleDate(
     : project.part_time_next_run_at;
 }
 
+function parseScheduleDate(value: string) {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  return dateOnly
+    ? new Date(
+        Number(dateOnly[1]),
+        Number(dateOnly[2]) - 1,
+        Number(dateOnly[3])
+      )
+    : new Date(value);
+}
+
 function formatDate(value: string) {
-  const date = new Date(value);
+  const date = parseScheduleDate(value);
 
   if (Number.isNaN(date.getTime())) return "an unavailable date";
 
@@ -135,7 +147,7 @@ export default function JobSchedulingModal({
   const nextEligibleAt =
     scheduleResult?.nextEligibleAt ?? projectNextEligibleAt;
   const nextEligibleTime = nextEligibleAt
-    ? new Date(nextEligibleAt).getTime()
+    ? parseScheduleDate(nextEligibleAt).getTime()
     : null;
   const hasInvalidScheduleDate =
     nextEligibleAt !== null &&
