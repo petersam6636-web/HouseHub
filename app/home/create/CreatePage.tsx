@@ -77,7 +77,6 @@ export default function CreateProject() {
   const router = useRouter();
   const { authenticatedId, setProjects } = useApp();
   const containerRef = useRef<HTMLDivElement>(null);
-  const formContentRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const cancelConfirmationRef = useRef<HTMLButtonElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -134,24 +133,6 @@ export default function CreateProject() {
 
   useGSAP(
     () => {
-      if (formContentRef.current) {
-        gsap.fromTo(
-          formContentRef.current,
-          {
-            opacity: 0,
-            y: 10,
-            filter: "blur(2px)",
-          },
-          {
-            opacity: 1,
-            y: 0,
-            filter: "blur(0px)",
-            duration: 0.3,
-            ease: "power3.out",
-          }
-        );
-      }
-
       if (previewRef.current) {
         gsap.fromTo(
           previewRef.current,
@@ -164,16 +145,14 @@ export default function CreateProject() {
             opacity: 1,
             x: 0,
             scale: 1,
-            duration: 0.35,
+            duration: 0.2,
             ease: "power3.out",
           }
         );
       }
     },
     {
-      dependencies: [step],
       scope: containerRef,
-      revertOnUpdate: true,
     }
   );
 
@@ -366,6 +345,19 @@ export default function CreateProject() {
       ref={containerRef}
       className="relative flex min-h-dvh w-full items-center justify-center overflow-x-hidden px-3 py-5 text-white sm:px-5 sm:py-6"
     >
+      <style>{`
+        @keyframes createProjectStepIn {
+          from {
+            opacity: 0;
+            transform: translateY(4px) scale(0.99);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+      `}</style>
+
       {/* Page atmosphere */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute left-[-12rem] top-1/2 h-80 w-80 -translate-y-1/2 rounded-full bg-blue-600/[0.07] blur-[110px]" />
@@ -411,11 +403,16 @@ export default function CreateProject() {
             <div className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#070D16]/65">
               <form onSubmit={handleSubmit}>
                 <div
-                  ref={formContentRef}
                   className="min-h-[350px] px-4 py-5 sm:min-h-[360px] sm:px-5 sm:py-6"
                 >
                   {step === 0 ? (
-                    <div className="space-y-4">
+                    <div
+                      key={step}
+                      className="space-y-4"
+                      style={{
+                        animation: "createProjectStepIn 200ms ease-out both",
+                      }}
+                    >
                       <div>
                         <h3 className="text-base font-bold tracking-tight text-white sm:text-lg">
                           Tell us about your house
@@ -499,7 +496,13 @@ export default function CreateProject() {
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div
+                      key={step}
+                      className="space-y-4"
+                      style={{
+                        animation: "createProjectStepIn 200ms ease-out both",
+                      }}
+                    >
                       <div>
                         <h3 className="text-base font-bold tracking-tight text-white sm:text-lg">
                           House details
