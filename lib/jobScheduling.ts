@@ -46,22 +46,10 @@ function hashValue(value: string) {
   return hash;
 }
 
-function getScheduleDateTime(value: string, compareByDate = false) {
+function getScheduleDateTime(value: string) {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
-  if (!dateOnly) {
-    const dateTime = new Date(value);
-
-    if (!compareByDate || !Number.isFinite(dateTime.getTime())) {
-      return dateTime.getTime();
-    }
-
-    return new Date(
-      dateTime.getFullYear(),
-      dateTime.getMonth(),
-      dateTime.getDate()
-    ).getTime();
-  }
+  if (!dateOnly) return new Date(value).getTime();
 
   const [, year, month, day] = dateOnly;
   const date = new Date(Number(year), Number(month) - 1, Number(day));
@@ -116,10 +104,7 @@ async function runScheduleProjectJobs(
       ? project.daily_time
       : project.part_time_next_run_at;
   const nextEligibleTime = storedNextEligibleAt
-    ? getScheduleDateTime(
-        storedNextEligibleAt,
-        jobType === "daily"
-      )
+    ? getScheduleDateTime(storedNextEligibleAt)
     : null;
 
   if (
@@ -286,35 +271,24 @@ async function runScheduleProjectJobs(
     };
   }
 
-  const { error: insertError } =
-    jobType === "daily"
-      ? await supabase
-          .from("student_semester_jobs")
-          .insert(pendingDailyAssignments)
-      : await supabase
-          .from("students_part_time_jobs")
-          .insert(pendingPartTimeAssignments);
-
-  if (insertError) throw insertError;
-
   let updatedNextEligibleAt = storedNextEligibleAt;
+  let cooldownUpdate:
+    | { daily_time: string }
+    | { part_time_next_run_at: string }
+    | null = null;
 
   if (enforceCooldown) {
     if (jobType === "daily") {
-      const nextRunDate = new Date();
-      nextRunDate.setDate(nextRunDate.getDate() + 31);
-      updatedNextEligibleAt = [
-        nextRunDate.getFullYear(),
-        String(nextRunDate.getMonth() + 1).padStart(2, "0"),
-        String(nextRunDate.getDate()).padStart(2, "0"),
-      ].join("-");
+      updatedNextEligibleAt = new Date(
+        Date.now() + 31 * 24 * 60 * 60 * 1000
+      ).toISOString();
     } else {
       updatedNextEligibleAt = new Date(
         Date.now() + 3 * 24 * 60 * 60 * 1000
       ).toISOString();
     }
 
-    const cooldownUpdate =
+    cooldownUpdate =
       jobType === "daily"
         ? { daily_time: updatedNextEligibleAt }
         : { part_time_next_run_at: updatedNextEligibleAt };
@@ -327,16 +301,51 @@ async function runScheduleProjectJobs(
       .maybeSingle();
 
     if (updateError || !updatedProject) {
-      const reason = updateError
-        ? getErrorMessage(updateError, "the project update failed")
-        : "the project update returned no row";
-      return {
-        assigned_count: assignedCount,
-        cooldown_active: false,
-        next_eligible_at: storedNextEligibleAt,
-        warning: `Jobs were assigned, but the next schedule date could not be saved: ${reason}`,
-      };
+      throw new Error(
+        `The next ${jobType === "daily" ? "daily" : "part-time"} schedule date could not be saved: ${
+          updateError
+            ? getErrorMessage(updateError, "the project update failed")
+            : "the project update returned no row"
+        }`
+      );
     }
+  }
+
+  const { error: insertError } =
+    jobType === "daily"
+      ? await supabase
+          .from("student_semester_jobs")
+          .insert(pendingDailyAssignments)
+      : await supabase
+          .from("students_part_time_jobs")
+          .insert(pendingPartTimeAssignments);
+
+  if (insertError) {
+    if (cooldownUpdate) {
+      const rollbackUpdate =
+        jobType === "daily"
+          ? { daily_time: storedNextEligibleAt }
+          : { part_time_next_run_at: storedNextEligibleAt };
+      const { data: rolledBackProject, error: rollbackError } =
+        await supabase
+          .from("projects")
+          .update(rollbackUpdate)
+          .eq("id", projectId)
+          .select("id")
+          .maybeSingle();
+
+      if (rollbackError || !rolledBackProject) {
+        throw new Error(
+          `Job assignments failed, and the next schedule date could not be restored: ${
+            rollbackError
+              ? getErrorMessage(rollbackError, "the project update failed")
+              : "the project update returned no row"
+          }`
+        );
+      }
+    }
+
+    throw insertError;
   }
 
   return {

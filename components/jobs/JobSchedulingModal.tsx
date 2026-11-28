@@ -39,20 +39,16 @@ function getNextEligibleDate(
     : project.part_time_next_run_at;
 }
 
-function parseScheduleDate(value: string, compareByDate = false) {
+function parseScheduleDate(value: string) {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
-  const date = dateOnly
+  return dateOnly
     ? new Date(
         Number(dateOnly[1]),
         Number(dateOnly[2]) - 1,
         Number(dateOnly[3])
       )
     : new Date(value);
-
-  return compareByDate && Number.isFinite(date.getTime())
-    ? new Date(date.getFullYear(), date.getMonth(), date.getDate())
-    : date;
 }
 
 function formatDate(value: string) {
@@ -132,9 +128,13 @@ export default function JobSchedulingModal({
       : project.part_time_jobs;
   const existingAssignments = selectedJobType
     ? project.students.filter((student) =>
-        student.part_time_jobs.some(
-          (assignment) => assignment.job_type === selectedJobType
-        )
+        selectedJobType === "daily"
+          ? (student.semester_jobs ?? []).some(
+              (assignment) => assignment.job_type === "daily"
+            )
+          : student.part_time_jobs.some(
+              (assignment) => assignment.job_type === "part_time"
+            )
       ).length
     : 0;
   const unassignedStudentCount =
@@ -151,10 +151,7 @@ export default function JobSchedulingModal({
   const nextEligibleAt =
     scheduleResult?.nextEligibleAt ?? projectNextEligibleAt;
   const nextEligibleTime = nextEligibleAt
-    ? parseScheduleDate(
-        nextEligibleAt,
-        selectedJobType === "daily"
-      ).getTime()
+    ? parseScheduleDate(nextEligibleAt).getTime()
     : null;
   const hasInvalidScheduleDate =
     nextEligibleAt !== null &&
@@ -200,6 +197,24 @@ export default function JobSchedulingModal({
         selectedJobType,
         true
       );
+
+      if (result.next_eligible_at) {
+        setProjects((currentProjects) =>
+          currentProjects.map((currentProject) =>
+            currentProject.id === project.id
+              ? selectedJobType === "daily"
+                ? {
+                    ...currentProject,
+                    daily_time: result.next_eligible_at,
+                  }
+                : {
+                    ...currentProject,
+                    part_time_next_run_at: result.next_eligible_at,
+                  }
+              : currentProject
+          )
+        );
+      }
 
       if (result.cooldown_active) {
         setScheduleResult({
@@ -579,8 +594,7 @@ export default function JobSchedulingModal({
                   <p className="mt-1 text-xs font-medium text-slate-200">
                     {formatTimeLeft(
                       parseScheduleDate(
-                        scheduleResult.nextEligibleAt,
-                        selectedJobType === "daily"
+                        scheduleResult.nextEligibleAt
                       ).getTime() - now
                     )}
                   </p>
