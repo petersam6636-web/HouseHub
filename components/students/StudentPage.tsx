@@ -311,6 +311,8 @@ export default function StudentsPage() {
   }
 
   function handleStudentDeleted(studentId: string) {
+    setAssignmentSyncWarning(null);
+
     setLoadedProject((currentProject) =>
       currentProject?.id === project.id
         ? {
