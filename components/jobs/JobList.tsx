@@ -53,7 +53,7 @@ export default function JobList({
   const levels = useMemo(
     () =>
       Array.from(new Set(jobs.map((job) => job.level))).sort(
-        (a, b) => a - b
+        (a, b) => a.localeCompare(b, undefined, { numeric: true })
       ),
     [jobs]
   );
@@ -62,7 +62,9 @@ export default function JobList({
     () =>
       Array.from(
         new Set(jobs.map((job) => job.semester))
-      ).sort((a, b) => a - b),
+      ).sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
+      ),
     [jobs]
   );
 

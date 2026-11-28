@@ -212,7 +212,10 @@ export type ProjectWithRelations = {
   school_name: string;
   location: string | null;
   logo_image: string | null;
+  daily_time: string | null;
+  part_time: string | null;
   start_date: string | null;
+  link: string | null;
   academic_year: string;
 
   user_id: string;
