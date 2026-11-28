@@ -109,11 +109,17 @@ export default function JobsDashboard({
 
     students.forEach((student) => {
       student.part_time_jobs.forEach((assignment) => {
-        const jobId =
-          assignment.job_type === "daily"
-            ? assignment.psemester_job_id
-            : assignment.part_time_job_id;
+        const jobId = assignment.part_time_job_id;
 
+        if (!jobId) return;
+
+        counts[jobId] = (counts[jobId] ?? 0) + 1;
+      });
+
+      student.semester_jobs.forEach((assignment) => {
+        if (assignment.job_type !== "daily") return;
+
+        const jobId = assignment.psemester_job_id;
         if (!jobId) return;
 
         counts[jobId] = (counts[jobId] ?? 0) + 1;

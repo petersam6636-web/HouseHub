@@ -1,6 +1,9 @@
 import { getErrorMessage } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
-import type { StudentPartTimeJob } from "@/types";
+import type {
+  StudentPartTimeJob,
+  StudentSemesterJob,
+} from "@/types";
 
 export type ScheduledJobType = "daily" | "part_time";
 
@@ -25,8 +28,7 @@ type ProjectStudentRow = {
 
 type ExistingAssignmentRow = {
   student_id: string;
-  part_time_job_id: string | null;
-  psemester_job_id: string | null;
+  job_id: string | null;
 };
 
 const inFlightSchedules = new Map<
@@ -140,17 +142,36 @@ async function runScheduleProjectJobs(
   }
 
   const studentIds = students.map((student) => student.id);
-  const { data: assignmentData, error: assignmentsError } =
-    await supabase
-      .from("students_part_time_jobs")
-      .select("student_id, part_time_job_id, psemester_job_id")
-      .eq("job_type", jobType)
+  let existingAssignments: ExistingAssignmentRow[];
+
+  if (jobType === "daily") {
+    const { data, error } = await supabase
+      .from("student_semester_jobs")
+      .select("student_id, psemester_job_id")
+      .eq("job_type", "daily")
       .in("student_id", studentIds);
 
-  if (assignmentsError) throw assignmentsError;
+    if (error) throw error;
 
-  const existingAssignments =
-    (assignmentData ?? []) as ExistingAssignmentRow[];
+    existingAssignments = (data ?? []).map((assignment) => ({
+      student_id: assignment.student_id,
+      job_id: assignment.psemester_job_id,
+    }));
+  } else {
+    const { data, error } = await supabase
+      .from("students_part_time_jobs")
+      .select("student_id, part_time_job_id")
+      .eq("job_type", "part_time")
+      .in("student_id", studentIds);
+
+    if (error) throw error;
+
+    existingAssignments = (data ?? []).map((assignment) => ({
+      student_id: assignment.student_id,
+      job_id: assignment.part_time_job_id,
+    }));
+  }
+
   const assignedStudentIds = new Set(
     existingAssignments.map((assignment) => assignment.student_id)
   );
@@ -160,20 +181,19 @@ async function runScheduleProjectJobs(
   );
 
   existingAssignments.forEach((assignment) => {
-    const assignedJobId =
-      jobType === "daily"
-        ? assignment.psemester_job_id
-        : assignment.part_time_job_id;
-
-    if (assignedJobId && jobIds.has(assignedJobId)) {
+    if (assignment.job_id && jobIds.has(assignment.job_id)) {
       assignmentCounts.set(
-        assignedJobId,
-        (assignmentCounts.get(assignedJobId) ?? 0) + 1
+        assignment.job_id,
+        (assignmentCounts.get(assignment.job_id) ?? 0) + 1
       );
     }
   });
 
-  const pendingAssignments: Omit<
+  const pendingDailyAssignments: Omit<
+    StudentSemesterJob,
+    "id" | "created_at"
+  >[] = [];
+  const pendingPartTimeAssignments: Omit<
     StudentPartTimeJob,
     "id" | "created_at"
   >[] = [];
@@ -194,17 +214,25 @@ async function runScheduleProjectJobs(
         }
       }
 
-      pendingAssignments.push({
-        student_id: student.id,
-        part_time_job_id:
-          jobType === "part_time" ? selectedJob.id : null,
-        psemester_job_id:
-          jobType === "daily" ? selectedJob.id : null,
-        level: selectedJob.level,
-        semester: selectedJob.semester,
-        academic_year: project.academic_year,
-        job_type: jobType,
-      });
+      if (jobType === "daily") {
+        pendingDailyAssignments.push({
+          student_id: student.id,
+          psemester_job_id: selectedJob.id,
+          level: selectedJob.level,
+          semester: selectedJob.semester,
+          academic_year: project.academic_year,
+          job_type: "daily",
+        });
+      } else {
+        pendingPartTimeAssignments.push({
+          student_id: student.id,
+          part_time_job_id: selectedJob.id,
+          level: selectedJob.level,
+          semester: selectedJob.semester,
+          academic_year: project.academic_year,
+          job_type: "part_time",
+        });
+      }
 
       assignmentCounts.set(
         selectedJob.id,
@@ -212,7 +240,11 @@ async function runScheduleProjectJobs(
       );
     });
 
-  if (pendingAssignments.length === 0) {
+  const assignedCount =
+    pendingDailyAssignments.length +
+    pendingPartTimeAssignments.length;
+
+  if (assignedCount === 0) {
     return {
       assigned_count: 0,
       cooldown_active: false,
@@ -220,9 +252,14 @@ async function runScheduleProjectJobs(
     };
   }
 
-  const { error: insertError } = await supabase
-    .from("students_part_time_jobs")
-    .insert(pendingAssignments);
+  const { error: insertError } =
+    jobType === "daily"
+      ? await supabase
+          .from("student_semester_jobs")
+          .insert(pendingDailyAssignments)
+      : await supabase
+          .from("students_part_time_jobs")
+          .insert(pendingPartTimeAssignments);
 
   if (insertError) throw insertError;
 
@@ -250,7 +287,7 @@ async function runScheduleProjectJobs(
         ? getErrorMessage(updateError, "the project update failed")
         : "the project update returned no row";
       return {
-        assigned_count: pendingAssignments.length,
+        assigned_count: assignedCount,
         cooldown_active: false,
         next_eligible_at: storedNextEligibleAt,
         warning: `Jobs were assigned, but the next schedule date could not be saved: ${reason}`,
@@ -259,7 +296,7 @@ async function runScheduleProjectJobs(
   }
 
   return {
-    assigned_count: pendingAssignments.length,
+    assigned_count: assignedCount,
     cooldown_active: false,
     next_eligible_at: updatedNextEligibleAt,
   };
@@ -289,28 +326,42 @@ export function scheduleProjectJobs(
 }
 
 export async function syncProjectJobAssignments(projectId: string) {
-  const jobTypes: ScheduledJobType[] = ["daily", "part_time"];
-  const results = await Promise.allSettled(
-    jobTypes.map((jobType) =>
-      scheduleProjectJobs(projectId, jobType, false)
-    )
-  );
+  const { data: project, error: projectError } = await supabase
+    .from("projects")
+    .select("daily_time, part_time, part_time_next_run_at")
+    .eq("id", projectId)
+    .maybeSingle();
 
-  const failures = results.flatMap((result, index) => {
-    const label =
-      jobTypes[index] === "daily" ? "daily jobs" : "part-time jobs";
+  if (projectError) throw projectError;
+  if (!project) throw new Error("The project could not be found.");
 
-    if (result.status === "rejected") {
-      return [
-        `${label}: ${getErrorMessage(
-          result.reason,
+  const failures: string[] = [];
+
+  if (project.daily_time) {
+    try {
+      await scheduleProjectJobs(projectId, "daily", false);
+    } catch (error) {
+      failures.push(
+        `daily jobs: ${getErrorMessage(
+          error,
           "the scheduling request failed"
-        )}`,
-      ];
+        )}`
+      );
     }
+  }
 
-    return [];
-  });
+  if (project.part_time || project.part_time_next_run_at) {
+    try {
+      await scheduleProjectJobs(projectId, "part_time", false);
+    } catch (error) {
+      failures.push(
+        `part-time jobs: ${getErrorMessage(
+          error,
+          "the scheduling request failed"
+        )}`
+      );
+    }
+  }
 
   if (failures.length > 0) {
     throw new Error(

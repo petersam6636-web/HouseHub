@@ -36,17 +36,8 @@ type AssignmentRow = {
 
 function getJobName(
   assignment: StudentPartTimeJob,
-  dailyJobs: DailyJob[],
   partTimeJobs: PartTimeJob[]
 ) {
-  if (assignment.job_type === "daily") {
-    return (
-      dailyJobs.find(
-        (job) => job.id === assignment.psemester_job_id
-      )?.job_name ?? "Daily job"
-    );
-  }
-
   return (
     partTimeJobs.find(
       (job) => job.id === assignment.part_time_job_id
@@ -72,7 +63,6 @@ export default function JobSchedulePanel({
           studentId: assignment.student_id,
           jobName: getJobName(
             assignment,
-            dailyJobs,
             partTimeJobs
           ),
           jobType: assignment.job_type,
@@ -82,17 +72,36 @@ export default function JobSchedulePanel({
         });
       });
 
-      student.semester_jobs.forEach((assignment: StudentSemesterJob) => {
-        rows.push({
-          id: assignment.id,
-          studentId: assignment.student_id,
-          jobName: "Semester job assignment",
-          jobType: "semester",
-          level: assignment.level,
-          semester: assignment.semester,
-          academicYear: assignment.academic_year,
+      student.semester_jobs
+        .filter((assignment) => assignment.job_type === "daily")
+        .forEach((assignment: StudentSemesterJob) => {
+          rows.push({
+            id: assignment.id,
+            studentId: assignment.student_id,
+            jobName:
+              dailyJobs.find(
+                (job) => job.id === assignment.psemester_job_id
+              )?.job_name ?? "Daily job",
+            jobType: "daily",
+            level: assignment.level,
+            semester: assignment.semester,
+            academicYear: assignment.academic_year,
+          });
         });
-      });
+
+      student.semester_jobs
+        .filter((assignment) => assignment.job_type !== "daily")
+        .forEach((assignment: StudentSemesterJob) => {
+          rows.push({
+            id: assignment.id,
+            studentId: assignment.student_id,
+            jobName: "Semester job assignment",
+            jobType: "semester",
+            level: assignment.level,
+            semester: assignment.semester,
+            academicYear: assignment.academic_year,
+          });
+        });
     });
 
     return rows;
