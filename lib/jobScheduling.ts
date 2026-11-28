@@ -48,9 +48,13 @@ async function runScheduleProjectJobs(
   jobType: ScheduledJobType,
   enforceCooldown: boolean
 ): Promise<ScheduleProjectJobsResult> {
+  const projectColumns =
+    jobType === "daily"
+      ? "id, academic_year, daily_time"
+      : "id, academic_year, part_time_next_run_at";
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id, academic_year, daily_time, part_time_next_run_at")
+    .select(projectColumns)
     .eq("id", projectId)
     .maybeSingle();
 
