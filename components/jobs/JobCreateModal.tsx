@@ -98,6 +98,29 @@ export default function JobCreateModal({
     setIsSubmitting(true);
 
     try {
+      const table = isDaily ? "daily_jobs" : "part_time_jobs";
+      const { data: existingJobs, error: existingJobsError } =
+        await supabase
+          .from(table)
+          .select("job_name")
+          .eq("project_id", projectId);
+
+      if (existingJobsError) throw existingJobsError;
+
+      const normalizedJobName = form.job_name.trim().toLocaleLowerCase();
+      const duplicate = existingJobs?.some(
+        (job) =>
+          job.job_name?.trim().toLocaleLowerCase() ===
+          normalizedJobName
+      );
+
+      if (duplicate) {
+        setError(
+          `A ${jobLabel} named "${form.job_name.trim()}" already exists. Choose a different name.`
+        );
+        return;
+      }
+
       if (isDaily) {
         const jobDetails = {
           project_id: projectId,

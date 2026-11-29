@@ -74,18 +74,21 @@ async function runScheduleProjectJobs(
     id: string;
     academic_year: string;
     daily_time: string | null;
+    daily_next_ran_at: string | null;
     part_time_next_run_at: string | null;
   } | null;
 
   if (jobType === "daily") {
     const { data, error } = await supabase
       .from("projects")
-      .select("id, academic_year, daily_time")
+      .select("id, academic_year, daily_time, daily_next_ran_at")
       .eq("id", projectId)
       .maybeSingle();
 
     if (error) throw error;
-    project = data ? { ...data, part_time_next_run_at: null } : null;
+    project = data
+      ? { ...data, part_time_next_run_at: null }
+      : null;
   } else {
     const { data, error } = await supabase
       .from("projects")
@@ -94,14 +97,20 @@ async function runScheduleProjectJobs(
       .maybeSingle();
 
     if (error) throw error;
-    project = data ? { ...data, daily_time: null } : null;
+    project = data
+      ? {
+          ...data,
+          daily_time: null,
+          daily_next_ran_at: null,
+        }
+      : null;
   }
 
   if (!project) throw new Error("The project could not be found.");
 
   const storedNextEligibleAt =
     jobType === "daily"
-      ? project.daily_time
+      ? project.daily_next_ran_at ?? project.daily_time
       : project.part_time_next_run_at;
   const nextEligibleTime = storedNextEligibleAt
     ? getScheduleDateTime(storedNextEligibleAt)
@@ -273,24 +282,18 @@ async function runScheduleProjectJobs(
 
   let updatedNextEligibleAt = storedNextEligibleAt;
   let cooldownUpdate:
-    | { daily_time: string }
+    | { daily_next_ran_at: string }
     | { part_time_next_run_at: string }
     | null = null;
 
   if (enforceCooldown) {
-    if (jobType === "daily") {
-      updatedNextEligibleAt = new Date(
-        Date.now() + 31 * 24 * 60 * 60 * 1000
-      ).toISOString();
-    } else {
-      updatedNextEligibleAt = new Date(
-        Date.now() + 3 * 24 * 60 * 60 * 1000
-      ).toISOString();
-    }
+    updatedNextEligibleAt = new Date(
+      Date.now() + 3 * 24 * 60 * 60 * 1000
+    ).toISOString();
 
     cooldownUpdate =
       jobType === "daily"
-        ? { daily_time: updatedNextEligibleAt }
+        ? { daily_next_ran_at: updatedNextEligibleAt }
         : { part_time_next_run_at: updatedNextEligibleAt };
 
     const { data: updatedProject, error: updateError } = await supabase
@@ -324,7 +327,7 @@ async function runScheduleProjectJobs(
     if (cooldownUpdate) {
       const rollbackUpdate =
         jobType === "daily"
-          ? { daily_time: storedNextEligibleAt }
+          ? { daily_next_ran_at: project.daily_next_ran_at }
           : { part_time_next_run_at: storedNextEligibleAt };
       const { data: rolledBackProject, error: rollbackError } =
         await supabase
@@ -381,7 +384,9 @@ export function scheduleProjectJobs(
 export async function syncProjectJobAssignments(projectId: string) {
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("daily_time, part_time, part_time_next_run_at")
+    .select(
+      "daily_time, daily_next_ran_at, part_time, part_time_next_run_at"
+    )
     .eq("id", projectId)
     .maybeSingle();
 
@@ -390,7 +395,7 @@ export async function syncProjectJobAssignments(projectId: string) {
 
   const failures: string[] = [];
 
-  if (project.daily_time) {
+  if (project.daily_next_ran_at || project.daily_time) {
     try {
       await scheduleProjectJobs(projectId, "daily", false);
     } catch (error) {

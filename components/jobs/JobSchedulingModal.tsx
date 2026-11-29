@@ -35,7 +35,7 @@ function getNextEligibleDate(
   jobType: JobType
 ) {
   return jobType === "daily"
-    ? project.daily_time
+    ? project.daily_next_ran_at ?? project.daily_time
     : project.part_time_next_run_at;
 }
 
@@ -147,9 +147,11 @@ export default function JobSchedulingModal({
     selectedJobType === null
       ? null
       : getNextEligibleDate(project, selectedJobType);
-  const missingPartTimeCooldownColumn =
-    selectedJobType === "part_time" &&
-    project.part_time_next_run_at === undefined;
+  const missingCooldownColumn =
+    selectedJobType === "daily"
+      ? project.daily_next_ran_at === undefined
+      : selectedJobType === "part_time" &&
+        project.part_time_next_run_at === undefined;
   const nextEligibleAt =
     scheduleResult?.nextEligibleAt ?? projectNextEligibleAt;
   const nextEligibleTime = nextEligibleAt
@@ -168,7 +170,7 @@ export default function JobSchedulingModal({
     selectedJobs.length > 0 &&
     project.students.length > 0 &&
     unassignedStudentCount > 0 &&
-    !missingPartTimeCooldownColumn &&
+    !missingCooldownColumn &&
     !hasInvalidScheduleDate &&
     millisecondsLeft === 0;
 
@@ -207,7 +209,7 @@ export default function JobSchedulingModal({
               ? selectedJobType === "daily"
                 ? {
                     ...currentProject,
-                    daily_time: result.next_eligible_at,
+                    daily_next_ran_at: result.next_eligible_at,
                   }
                 : {
                     ...currentProject,
@@ -458,8 +460,8 @@ export default function JobSchedulingModal({
                     }
                   />
                   <p className="text-xs font-semibold text-slate-200">
-                    {missingPartTimeCooldownColumn
-                      ? "Part-time cooldown is not configured"
+                    {missingCooldownColumn
+                      ? `${selectedTypeName} cooldown is not configured`
                       : hasInvalidScheduleDate
                       ? "Schedule date needs attention"
                       : millisecondsLeft > 0
@@ -470,8 +472,12 @@ export default function JobSchedulingModal({
                   </p>
                 </div>
                 <p className="mt-1 text-[10px] text-slate-500">
-                  {missingPartTimeCooldownColumn
-                    ? "Add the part_time_next_run_at timestamp column in Supabase to enable the 3-day cooldown."
+                  {missingCooldownColumn
+                    ? `Add the ${
+                        selectedJobType === "daily"
+                          ? "daily_next_ran_at"
+                          : "part_time_next_run_at"
+                      } timestamp column in Supabase to enable the 3-day cooldown.`
                     : nextEligibleAt
                       ? `${allStudentsAssigned ? "All students are assigned. " : ""}Next schedule: ${formatDate(nextEligibleAt)}`
                       : allStudentsAssigned
