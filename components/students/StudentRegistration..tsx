@@ -343,8 +343,8 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
             opacity: 1,
             y: 0,
             filter: "blur(0px)",
-            duration: 0.3,
-            ease: "power3.out",
+            duration: 0.2,
+            ease: "power2.out",
           }
         );
       }
@@ -361,8 +361,8 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
             opacity: 1,
             x: 0,
             scale: 1,
-            duration: 0.35,
-            ease: "power3.out",
+            duration: 0.2,
+            ease: "power2.out",
           }
         );
       }

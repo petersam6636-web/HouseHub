@@ -48,7 +48,7 @@ export type StudentsPartTimeJobType =
 export type StudentPartTimeJob = {
   id: string;
   part_time_job_id: string | null;
-  daily_job_id: string | null;
+  psemester_job_id: string | null;
 
   student_id: string;
 

@@ -26,7 +26,7 @@ type ProjectStudentRow = {
 type ExistingAssignmentRow = {
   student_id: string;
   part_time_job_id: string | null;
-  daily_job_id: string | null;
+  psemester_job_id: string | null;
 };
 
 const inFlightSchedules = new Map<
@@ -143,7 +143,7 @@ async function runScheduleProjectJobs(
   const { data: assignmentData, error: assignmentsError } =
     await supabase
       .from("students_part_time_jobs")
-      .select("student_id, part_time_job_id, daily_job_id")
+      .select("student_id, part_time_job_id, psemester_job_id")
       .eq("job_type", jobType)
       .in("student_id", studentIds);
 
@@ -162,7 +162,7 @@ async function runScheduleProjectJobs(
   existingAssignments.forEach((assignment) => {
     const assignedJobId =
       jobType === "daily"
-        ? assignment.daily_job_id
+        ? assignment.psemester_job_id
         : assignment.part_time_job_id;
 
     if (assignedJobId && jobIds.has(assignedJobId)) {
@@ -198,7 +198,7 @@ async function runScheduleProjectJobs(
         student_id: student.id,
         part_time_job_id:
           jobType === "part_time" ? selectedJob.id : null,
-        daily_job_id:
+        psemester_job_id:
           jobType === "daily" ? selectedJob.id : null,
         level: selectedJob.level,
         semester: selectedJob.semester,
