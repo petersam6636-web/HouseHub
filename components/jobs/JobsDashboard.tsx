@@ -2,6 +2,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import Header from "@/components/Header";
 import useApp from "@/lib/useApp";
@@ -107,7 +109,10 @@ export default function JobsDashboard({
 
     students.forEach((student) => {
       student.part_time_jobs.forEach((assignment) => {
-        const jobId = assignment.part_time_job_id;
+        const jobId =
+          assignment.job_type === "daily"
+            ? assignment.daily_job_id
+            : assignment.part_time_job_id;
 
         if (!jobId) return;
 
@@ -136,6 +141,17 @@ export default function JobsDashboard({
 
       <main className="min-h-[calc(100vh-72px)] w-full px-3 py-6 text-white sm:px-5 sm:py-8 lg:px-8">
         <div className="mx-auto w-full max-w-6xl">
+          <Link
+            href={`/home/${project.id}`}
+            className="group inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+          >
+            <ArrowLeft
+              size={15}
+              className="transition group-hover:-translate-x-0.5"
+            />
+            Back to dashboard
+          </Link>
+
           <JobsHeroSection project={project} />
 
           <JobNavigations

@@ -42,7 +42,7 @@ function getJobName(
   if (assignment.job_type === "daily") {
     return (
       dailyJobs.find(
-        (job) => job.id === assignment.part_time_job_id
+        (job) => job.id === assignment.daily_job_id
       )?.job_name ?? "Daily job"
     );
   }
