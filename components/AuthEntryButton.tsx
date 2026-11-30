@@ -49,17 +49,12 @@ export default function AuthEntryButton({
     setErrorMessage(null);
 
     try {
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-
-      if (!sessionData.session) {
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+      if (userError?.name === "AuthSessionMissingError") {
         setIsOpen(true);
         return;
       }
-
-      const { data: userData, error: userError } =
-        await supabase.auth.getUser();
       if (userError) throw userError;
 
       if (userData.user) {

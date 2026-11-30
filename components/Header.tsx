@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   House,
@@ -29,7 +29,6 @@ type LoginUser = {
 };
 
 type HeaderAuthState = {
-  isPublicLanding: boolean;
   isResolved: boolean;
   user: LoginUser | null;
 };
@@ -64,14 +63,11 @@ const navigation = [
 
 export default function Header() {
   const router = useRouter();
-  const pathname = usePathname();
-  const isPublicLanding = pathname === "/home";
   const { setAuthenticatedId } = useApp();
-  const [authState, setAuthState] = useState<HeaderAuthState>(() => ({
-    isPublicLanding,
-    isResolved: isPublicLanding,
+  const [authState, setAuthState] = useState<HeaderAuthState>({
+    isResolved: false,
     user: null,
-  }));
+  });
   const [profileOpen, setProfileOpen] = useState(false);
   const [currentPath, setCurrentPath] = useState("");
   const [mobilePopup, setMobilePopup] = useState<string | null>(null);
@@ -126,10 +122,8 @@ export default function Header() {
     };
   }, []);
 
-  // Fetch and listen for the logged-in Supabase user.
+  // Subscribe once and use the initial session event to set the header state.
   useEffect(() => {
-    if (isPublicLanding) return;
-
     let mounted = true;
 
     function formatUser(user: {
@@ -165,7 +159,6 @@ export default function Header() {
       const user = session?.user ?? null;
       setAuthenticatedId(user?.id ?? null);
       setAuthState({
-        isPublicLanding: false,
         isResolved: true,
         user: user ? formatUser(user) : null,
       });
@@ -175,18 +168,14 @@ export default function Header() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [isPublicLanding, setAuthenticatedId]);
+  }, [setAuthenticatedId]);
 
-  const authResolved =
-    isPublicLanding ||
-    (!authState.isPublicLanding && authState.isResolved);
+  const authResolved = authState.isResolved;
   const currentLoginUser = authState.user;
   const showAuthenticatedNavigation =
-    !isPublicLanding && authResolved && currentLoginUser !== null;
+    authResolved && currentLoginUser !== null;
   const showGetStarted =
-    isPublicLanding || (authResolved && currentLoginUser === null);
-  const showAuthPlaceholder =
-    !showAuthenticatedNavigation && !showGetStarted;
+    authResolved && currentLoginUser === null;
 
   const initials =
     currentLoginUser?.name

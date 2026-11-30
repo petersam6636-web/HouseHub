@@ -42,7 +42,7 @@ export default function RegisterPage() {
           return;
         }
 
-        router.replace("/home/project");
+        router.replace("/home");
         return;
       }
 
@@ -51,7 +51,7 @@ export default function RegisterPage() {
         password,
         options: {
           emailRedirectTo: new URL(
-            "/home/project",
+            "/home",
             window.location.origin
           ).toString(),
         },
@@ -63,7 +63,7 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        router.replace("/home/project");
+        router.replace("/home");
         return;
       }
 
@@ -119,12 +119,6 @@ export default function RegisterPage() {
               : "A simpler way to manage your home."}
           </p>
         </header>
-
-        <div className="form-separator" aria-hidden="true">
-          <span />
-          <p>CONTINUE WITH EMAIL</p>
-          <span />
-        </div>
 
         <form className="auth-form" onSubmit={handleEmailSubmit}>
           <div className="form-field">
