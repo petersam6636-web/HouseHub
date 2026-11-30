@@ -1,0 +1,939 @@
+"use client";
+
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Camera,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Package,
+  Plus,
+  RefreshCw,
+  ShoppingBag,
+  X,
+} from "lucide-react";
+
+import Header from "@/components/Header";
+import useApp from "@/lib/useApp";
+import { getErrorMessage } from "@/lib/errorMessage";
+import { fetchProjectForUser } from "@/lib/projectService";
+import { supabase } from "@/lib/supabase-client";
+import type { Product, ProjectWithRelations } from "@/types";
+
+const PRODUCT_IMAGE_BUCKET = "logos";
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+type ProductDraft = {
+  name: string;
+  details: string;
+  price: string;
+  quantity: string;
+};
+
+const EMPTY_DRAFT: ProductDraft = {
+  name: "",
+  details: "",
+  price: "",
+  quantity: "1",
+};
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat("en-GH", {
+    style: "currency",
+    currency: "GHS",
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return date.toLocaleDateString("en-GH", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getProductNameAndDetails(productInfo: string) {
+  const [name, ...details] = productInfo.split(/\r?\n/);
+
+  return {
+    name: name.trim() || "Product",
+    details: details.join("\n").trim(),
+  };
+}
+
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
+function StudentProductsContent() {
+  const searchParams = useSearchParams();
+  const studentId = searchParams.get("studentId");
+  const projectId = searchParams.get("projectId");
+  const { projects, setProjects, authenticatedId } = useApp();
+
+  const [loadedProject, setLoadedProject] =
+    useState<ProjectWithRelations | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formStep, setFormStep] = useState<1 | 2>(1);
+  const [draft, setDraft] = useState<ProductDraft>(EMPTY_DRAFT);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [expandedProduct, setExpandedProduct] =
+    useState<Product | null>(null);
+
+  const cachedProject =
+    projects.find((item) => item.id === projectId) ?? null;
+  const project =
+    cachedProject?.id === projectId
+      ? cachedProject
+      : loadedProject?.id === projectId
+        ? loadedProject
+        : null;
+  const student =
+    project?.students.find((item) => item.id === studentId) ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProject() {
+      if (!projectId) {
+        setLoadError("This page link is missing a project ID.");
+        setIsLoading(false);
+        return;
+      }
+
+      if (!authenticatedId) {
+        setLoadError("Sign in to view this student's products.");
+        setIsLoading(false);
+        return;
+      }
+
+      if (cachedProject) {
+        setLoadedProject(cachedProject);
+        setLoadError(null);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      setLoadError(null);
+
+      try {
+        const result = await fetchProjectForUser(
+          authenticatedId,
+          projectId
+        );
+
+        if (!result) {
+          throw new Error("This project could not be found.");
+        }
+
+        if (cancelled) return;
+
+        setLoadedProject(result);
+        setProjects((currentProjects) => [
+          ...currentProjects.filter((item) => item.id !== result.id),
+          result,
+        ]);
+      } catch (error) {
+        console.error("Unable to load student products.", error);
+
+        if (!cancelled) {
+          setLoadError(
+            getErrorMessage(error, "Unable to load student products.")
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadProject();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authenticatedId,
+    cachedProject,
+    projectId,
+    reloadKey,
+    setProjects,
+  ]);
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(imageFile);
+    setImagePreview(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [imageFile]);
+
+  useEffect(() => {
+    if (!expandedProduct) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setExpandedProduct(null);
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [expandedProduct]);
+
+  const products = useMemo(
+    () =>
+      [...(student?.products ?? [])].sort(
+        (first, second) =>
+          new Date(second.created_at).getTime() -
+          new Date(first.created_at).getTime()
+      ),
+    [student?.products]
+  );
+  const totalProductValue = products.reduce(
+    (total, product) =>
+      total + Number(product.price || 0) * Number(product.quantity || 0),
+    0
+  );
+
+  const backHref =
+    studentId && projectId
+      ? `/home/students/view?id=${encodeURIComponent(
+          studentId
+        )}&projectId=${encodeURIComponent(projectId)}`
+      : "/home/students";
+
+  function openForm() {
+    setDraft(EMPTY_DRAFT);
+    setImageFile(null);
+    setFormStep(1);
+    setFormError(null);
+    setSavedMessage(null);
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+    setFormError(null);
+    setImageFile(null);
+    setDraft(EMPTY_DRAFT);
+    setFormStep(1);
+  }
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    setFormError(null);
+
+    if (!file) return;
+
+    if (!IMAGE_EXTENSIONS[file.type]) {
+      setImageFile(null);
+      setFormError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      setImageFile(null);
+      setFormError("The image must be 10 MB or smaller.");
+      return;
+    }
+
+    setImageFile(file);
+  }
+
+  function continueToImageStep() {
+    const price = Number(draft.price);
+    const quantity = Number(draft.quantity);
+
+    if (!draft.name.trim() || !draft.details.trim()) {
+      setFormError("Enter the product name and identifying details.");
+      return;
+    }
+
+    if (!Number.isFinite(price) || price < 0) {
+      setFormError("Enter a valid product price.");
+      return;
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setFormError("Quantity must be a whole number greater than zero.");
+      return;
+    }
+
+    setFormError(null);
+    setFormStep(2);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (formStep === 1) {
+      continueToImageStep();
+      return;
+    }
+
+    if (!project || !student || !projectId || !imageFile) {
+      setFormError("Select a product image before saving.");
+      return;
+    }
+
+    if (!authenticatedId) {
+      setFormError("Your sign-in session has expired. Please sign in again.");
+      return;
+    }
+
+    const extension = IMAGE_EXTENSIONS[imageFile.type];
+    if (!extension) {
+      setFormError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+
+    setIsSaving(true);
+    setFormError(null);
+    setSavedMessage(null);
+
+    const imagePath = `students/${projectId}/${authenticatedId}/product-${crypto.randomUUID()}.${extension}`;
+    let imageUploaded = false;
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(PRODUCT_IMAGE_BUCKET)
+        .upload(imagePath, imageFile, {
+          cacheControl: "3600",
+          contentType: imageFile.type,
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+      imageUploaded = true;
+
+      const { data: imageData } = supabase.storage
+        .from(PRODUCT_IMAGE_BUCKET)
+        .getPublicUrl(imagePath);
+
+      const productInfo = `${draft.name.trim()}\n${draft.details.trim()}`;
+      const { data, error: insertError } = await supabase
+        .from("products")
+        .insert({
+          student_id: student.id,
+          product_info: productInfo,
+          price: Number(draft.price),
+          quantity: Number(draft.quantity),
+          product_image: imageData.publicUrl,
+        })
+        .select("*")
+        .single();
+
+      if (insertError) throw insertError;
+      if (!data) throw new Error("The product could not be saved.");
+
+      const savedProduct = data as Product;
+      setProjects((currentProjects) =>
+        currentProjects.map((currentProject) =>
+          currentProject.id === project.id
+            ? {
+                ...currentProject,
+                students: currentProject.students.map((currentStudent) =>
+                  currentStudent.id === student.id
+                    ? {
+                        ...currentStudent,
+                        products: [
+                          savedProduct,
+                          ...currentStudent.products,
+                        ],
+                      }
+                    : currentStudent
+                ),
+              }
+            : currentProject
+        )
+      );
+      setSavedMessage("Product recorded successfully.");
+      closeForm();
+    } catch (error) {
+      console.error("Unable to save student product.", error);
+
+      let cleanupMessage = "";
+      if (imageUploaded) {
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from(PRODUCT_IMAGE_BUCKET)
+            .remove([imagePath]);
+
+          if (cleanupError) {
+            console.error(
+              "Unable to clean up the product image.",
+              cleanupError
+            );
+            cleanupMessage =
+              " The uploaded image could not be removed; contact support if it remains unused.";
+          }
+        } catch (cleanupError) {
+          console.error("Unable to clean up the product image.", cleanupError);
+          cleanupMessage =
+            " The uploaded image could not be removed; contact support if it remains unused.";
+        }
+      }
+
+      setFormError(
+        `${getErrorMessage(error, "Unable to save this product.")}${cleanupMessage}`
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (isLoading && !project) {
+    return (
+      <>
+        <Header />
+        <main className="flex min-h-[60vh] items-center justify-center bg-[#060d18] px-4 text-sm text-slate-400">
+          Loading student products...
+        </main>
+      </>
+    );
+  }
+
+  if (!studentId || !projectId || !project || !student || loadError) {
+    return (
+      <>
+        <Header />
+        <main className="mx-auto w-full max-w-6xl px-3 py-6 text-white sm:px-5 sm:py-8 lg:px-8">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
+          >
+            <ArrowLeft size={15} />
+            Back
+          </Link>
+          <section className="mt-6 rounded-[28px] border border-white/[0.07] bg-[#0b1424] p-6 text-center sm:p-8">
+            <Package className="mx-auto mb-4 text-blue-400" size={30} />
+            <h1 className="text-lg font-semibold text-white">
+              {loadError ? "Unable to load products" : "Products unavailable"}
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              {loadError ??
+                "The selected student or project could not be found."}
+            </p>
+            {loadError && (
+              <button
+                type="button"
+                onClick={() => setReloadKey((current) => current + 1)}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-500"
+              >
+                <RefreshCw size={14} />
+                Try again
+              </button>
+            )}
+          </section>
+        </main>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Header />
+      <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
+        <Link
+          href={backHref}
+          className="group inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
+        >
+          <ArrowLeft
+            size={15}
+            className="transition group-hover:-translate-x-0.5"
+          />
+          Back to student dashboard
+        </Link>
+
+        <section className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0b1424]">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.18),transparent_55%)]" />
+          <div className="absolute -right-20 -top-24 size-64 rounded-full bg-blue-500/[0.07] blur-3xl" />
+
+          <div className="relative flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-6 lg:p-8">
+            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-blue-400/20 bg-blue-500/10 text-2xl font-bold text-blue-300 sm:size-24">
+              {student.profile_image ? (
+                <img
+                  src={student.profile_image}
+                  alt={student.full_name}
+                  className="size-full object-cover"
+                />
+              ) : (
+                getInitials(student.full_name)
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-300">
+                  Product records
+                </span>
+                {student.index_number && (
+                  <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[10px] text-slate-400">
+                    {student.index_number}
+                  </span>
+                )}
+              </div>
+              <h1 className="break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                {student.full_name}
+              </h1>
+              <p className="mt-2 max-w-xl text-xs leading-5 text-slate-400">
+                Keep a clear record of items purchased for the student, including
+                a photo for verification.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-2xl border border-white/[0.07] bg-black/20 px-4 py-3">
+                <p className="text-[10px] text-slate-500">Recorded items</p>
+                <p className="mt-1 text-sm font-bold text-white">
+                  {products.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-emerald-400/[0.12] bg-emerald-500/[0.06] px-4 py-3">
+                <p className="text-[10px] text-emerald-300/70">
+                  Total recorded value
+                </p>
+                <p className="mt-1 text-sm font-bold text-emerald-200">
+                  {formatCurrency(totalProductValue)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openForm}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              >
+                <Plus size={16} />
+                Add product
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {savedMessage && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-emerald-400/15 bg-emerald-500/[0.06] px-4 py-3 text-xs text-emerald-200"
+          >
+            <Check size={15} />
+            {savedMessage}
+          </div>
+        )}
+
+        {isFormOpen && (
+          <section className="rounded-[24px] border border-blue-400/[0.12] bg-[#0b1424] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.15)] sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
+                  New product · Step {formStep} of 2
+                </p>
+                <h2 className="mt-2 text-lg font-semibold text-white">
+                  {formStep === 1
+                    ? "Product details"
+                    : "Add a verification photo"}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {formStep === 1
+                    ? "Enter the item, its identifying details, price, and quantity."
+                    : "Choose a clear photo of the purchased item."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeForm}
+                disabled={isSaving}
+                aria-label="Close product form"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:text-white disabled:opacity-50"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mt-5 flex items-center gap-2">
+              {[1, 2].map((step) => (
+                <div
+                  key={step}
+                  className={`h-1.5 flex-1 rounded-full transition-colors ${
+                    formStep >= step ? "bg-blue-500" : "bg-white/[0.08]"
+                  }`}
+                />
+              ))}
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-5">
+              {formStep === 1 ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="space-y-2 text-xs font-medium text-slate-300">
+                    Product name
+                    <input
+                      autoComplete="off"
+                      maxLength={100}
+                      required
+                      value={draft.name}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          name: event.target.value,
+                        }))
+                      }
+                      placeholder="e.g. Mathematics textbook"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
+                    />
+                  </label>
+
+                  <label className="space-y-2 text-xs font-medium text-slate-300">
+                    Unit price (GHS)
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      value={draft.price}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          price: event.target.value,
+                        }))
+                      }
+                      placeholder="0.00"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
+                    />
+                  </label>
+
+                  <label className="space-y-2 text-xs font-medium text-slate-300">
+                    Identifying details
+                    <textarea
+                      required
+                      maxLength={1000}
+                      rows={3}
+                      value={draft.details}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          details: event.target.value,
+                        }))
+                      }
+                      placeholder="Add size, colour, brand, or any detail that helps verify the item."
+                      className="w-full resize-y rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
+                    />
+                  </label>
+
+                  <label className="space-y-2 text-xs font-medium text-slate-300">
+                    Quantity
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      value={draft.quantity}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          quantity: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)]">
+                  <label className="group flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-blue-400/25 bg-blue-500/[0.035] p-6 text-center transition hover:border-blue-400/50 hover:bg-blue-500/[0.06]">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageChange}
+                      className="sr-only"
+                    />
+                    <div className="flex size-12 items-center justify-center rounded-2xl border border-blue-400/[0.14] bg-blue-500/[0.08] text-blue-300">
+                      <ImagePlus size={20} />
+                    </div>
+                    <span className="mt-4 text-sm font-semibold text-slate-200">
+                      {imageFile ? "Choose a different photo" : "Upload item photo"}
+                    </span>
+                    <span className="mt-2 text-xs text-slate-500">
+                      JPG, PNG, or WebP · up to 10 MB
+                    </span>
+                  </label>
+
+                  <div className="flex min-h-56 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/[0.07] bg-[#060d18] p-4 text-center">
+                    {imagePreview ? (
+                      <img
+                        src={imagePreview}
+                        alt="Product image preview"
+                        className="max-h-64 w-full rounded-xl object-contain"
+                      />
+                    ) : (
+                      <>
+                        <Camera size={24} className="text-slate-600" />
+                        <p className="mt-3 text-xs text-slate-500">
+                          Your photo preview will appear here.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {formError && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-xl border border-red-400/15 bg-red-500/[0.06] px-3.5 py-3 text-xs text-red-300"
+                >
+                  {formError}
+                </p>
+              )}
+
+              <div className="mt-5 flex flex-wrap justify-between gap-3 border-t border-white/[0.06] pt-4">
+                {formStep === 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setFormStep(1);
+                    }}
+                    disabled={isSaving}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.06] disabled:opacity-50"
+                  >
+                    <ChevronLeft size={15} />
+                    Back to details
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="inline-flex min-h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.06]"
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={isSaving || (formStep === 2 && !imageFile)}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isSaving ? (
+                    <>
+                      <RefreshCw size={14} className="animate-spin" />
+                      Saving...
+                    </>
+                  ) : formStep === 1 ? (
+                    <>
+                      Add photo
+                      <ChevronRight size={15} />
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      Save product
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-white">
+                Recorded products
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Product details and photos for purchase verification.
+              </p>
+            </div>
+            <span className="shrink-0 text-[10px] text-slate-500">
+              {products.length} {products.length === 1 ? "item" : "items"}
+            </span>
+          </div>
+
+          {products.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => {
+                const productDetails = getProductNameAndDetails(
+                  product.product_info
+                );
+                const quantity = Number(product.quantity || 0);
+                const unitPrice = Number(product.price || 0);
+
+                return (
+                  <article
+                    key={product.id}
+                    className="overflow-hidden rounded-[22px] border border-white/[0.07] bg-[#0b1424] shadow-[0_12px_40px_rgba(0,0,0,0.12)] transition-colors hover:border-blue-400/[0.16]"
+                  >
+                    <div className="relative aspect-[4/3] bg-[#060d18]">
+                      {product.product_image ? (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedProduct(product)}
+                          aria-label={`View larger photo of ${productDetails.name}`}
+                          className="group size-full cursor-zoom-in"
+                        >
+                          <img
+                            src={product.product_image}
+                            alt={productDetails.name}
+                            className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100">
+                            <span className="rounded-full border border-white/20 bg-black/50 px-3 py-1.5 text-[10px] font-medium">
+                              View photo
+                            </span>
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="flex size-full items-center justify-center text-slate-600">
+                          <Package size={32} />
+                        </div>
+                      )}
+                      <span className="absolute right-3 top-3 rounded-full border border-white/10 bg-[#060d18]/80 px-2.5 py-1 text-[10px] font-medium text-slate-200 backdrop-blur">
+                        Qty {quantity}
+                      </span>
+                    </div>
+
+                    <div className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-semibold text-slate-100">
+                            {productDetails.name}
+                          </h3>
+                          {productDetails.details && (
+                            <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs leading-5 text-slate-500">
+                              {productDetails.details}
+                            </p>
+                          )}
+                        </div>
+                        <span className="shrink-0 rounded-lg border border-emerald-400/[0.12] bg-emerald-500/[0.06] px-2 py-1 text-[10px] font-semibold text-emerald-200">
+                          {formatCurrency(unitPrice)}
+                        </span>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
+                        <span className="text-[10px] text-slate-500">
+                          Added {formatDate(product.created_at)}
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-300">
+                          Total {formatCurrency(unitPrice * quantity)}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex min-h-64 flex-col items-center justify-center rounded-[24px] border border-white/[0.07] bg-[#0b1424] px-6 py-10 text-center">
+              <div className="flex size-14 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-300">
+                <ShoppingBag size={22} />
+              </div>
+              <h3 className="mt-4 text-sm font-semibold text-slate-200">
+                No products recorded yet
+              </h3>
+              <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
+                Add the first item with its details and a photo so it can be
+                checked later.
+              </p>
+              <button
+                type="button"
+                onClick={openForm}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-blue-400/20 bg-blue-500/10 px-4 py-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/[0.16]"
+              >
+                <Plus size={14} />
+                Add first product
+              </button>
+            </div>
+          )}
+        </section>
+      </main>
+
+      {expandedProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product photo"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setExpandedProduct(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setExpandedProduct(null)}
+            aria-label="Close enlarged photo"
+            className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-xl border border-white/15 bg-black/40 text-white transition hover:bg-black/70"
+          >
+            <X size={18} />
+          </button>
+          <div
+            className="flex max-h-[90vh] max-w-6xl flex-col items-center gap-3"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={expandedProduct.product_image}
+              alt={
+                getProductNameAndDetails(expandedProduct.product_info).name
+              }
+              className="max-h-[78vh] max-w-full rounded-xl object-contain"
+            />
+            <p className="text-sm font-medium text-white">
+              {getProductNameAndDetails(expandedProduct.product_info).name}
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function StudentProductsFallback() {
+  return (
+    <>
+      <Header />
+      <main className="flex min-h-[60vh] items-center justify-center bg-[#060d18] px-4 text-sm text-slate-400">
+        Loading student products...
+      </main>
+    </>
+  );
+}
+
+export default function StudentProductsPage() {
+  return (
+    <Suspense fallback={<StudentProductsFallback />}>
+      <StudentProductsContent />
+    </Suspense>
+  );
+}

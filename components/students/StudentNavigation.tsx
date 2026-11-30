@@ -43,7 +43,7 @@ export default function StudentNavigation({
     },
     {
       label: "Products",
-      href: `/home/students/products${query}`,
+      href: `/home/products?studentId=${studentId}&projectId=${projectId}`,
       icon: Package,
     },
     {
