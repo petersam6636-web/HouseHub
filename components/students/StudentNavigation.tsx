@@ -46,7 +46,7 @@ export default function StudentNavigation({
       icon: Package,
     },
     {
-      label: "Feedback",
+      label: "chat",
       href: `/home/students/chat${query}`,
       icon: MessageSquareText,
     },
@@ -167,7 +167,7 @@ export default function StudentNavigation({
           </span>
         </Link>
 
-        {/* Feedback: visible from sm and above */}
+        {/* Chat: visible from sm and above */}
         <Link
           href={navigationItems[3].href}
           className={`hidden sm:flex ${linkClass(
@@ -186,7 +186,7 @@ export default function StudentNavigation({
                 : "text-slate-400 group-hover:text-sky-300"
             }`}
           >
-            Feedback
+            Chat
           </span>
         </Link>
 
@@ -243,7 +243,7 @@ export default function StudentNavigation({
               <ArrowUpRight className="size-3.5 text-slate-600" />
             </Link>
 
-            {/* Feedback */}
+            {/* Chat */}
             <Link
               href={navigationItems[3].href}
               role="menuitem"
@@ -251,7 +251,7 @@ export default function StudentNavigation({
               className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
             >
               <MessageSquareText className="size-4 text-blue-400" />
-              <span className="flex-1">Feedback</span>
+              <span className="flex-1">Chat</span>
               <ArrowUpRight className="size-3.5 text-slate-600" />
             </Link>
           </div>

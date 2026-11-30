@@ -28,6 +28,12 @@ type LoginUser = {
   avatar: string;
 };
 
+type HeaderAuthState = {
+  isPublicLanding: boolean;
+  isResolved: boolean;
+  user: LoginUser | null;
+};
+
 const navigation = [
   {
     name: "Home",
@@ -59,8 +65,13 @@ const navigation = [
 export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { authenticatedId, setAuthenticatedId } = useApp();
-  const [loginUser, setLoginUser] = useState<LoginUser | null>(null);
+  const isPublicLanding = pathname === "/home";
+  const { setAuthenticatedId } = useApp();
+  const [authState, setAuthState] = useState<HeaderAuthState>(() => ({
+    isPublicLanding,
+    isResolved: isPublicLanding,
+    user: null,
+  }));
   const [profileOpen, setProfileOpen] = useState(false);
   const [currentPath, setCurrentPath] = useState("");
   const [mobilePopup, setMobilePopup] = useState<string | null>(null);
@@ -117,10 +128,9 @@ export default function Header() {
 
   // Fetch and listen for the logged-in Supabase user.
   useEffect(() => {
-    if (pathname === "/home") return;
+    if (isPublicLanding) return;
 
     let mounted = true;
-    let authEventsReceived = 0;
 
     function formatUser(user: {
       id: string;
@@ -150,43 +160,33 @@ export default function Header() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      authEventsReceived += 1;
       if (!mounted) return;
 
-      setAuthenticatedId(session?.user.id ?? null);
-      setLoginUser(session?.user ? formatUser(session.user) : null);
-    });
-
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!mounted || authEventsReceived > 0) return;
-
-        if (error) {
-          console.error("Unable to read the current auth session.", error);
-          return;
-        }
-
-        const user = data.session?.user;
-        setAuthenticatedId(user?.id ?? null);
-        setLoginUser(user ? formatUser(user) : null);
-      })
-      .catch((error: unknown) => {
-        if (mounted) {
-          console.error("Unable to read the current auth session.", error);
-        }
+      const user = session?.user ?? null;
+      setAuthenticatedId(user?.id ?? null);
+      setAuthState({
+        isPublicLanding: false,
+        isResolved: true,
+        user: user ? formatUser(user) : null,
       });
+    });
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [pathname, setAuthenticatedId]);
+  }, [isPublicLanding, setAuthenticatedId]);
 
-  const currentLoginUser =
-    loginUser?.id === authenticatedId ? loginUser : null;
+  const authResolved =
+    isPublicLanding ||
+    (!authState.isPublicLanding && authState.isResolved);
+  const currentLoginUser = authState.user;
   const showAuthenticatedNavigation =
-    pathname !== "/home" && currentLoginUser !== null;
+    !isPublicLanding && authResolved && currentLoginUser !== null;
+  const showGetStarted =
+    isPublicLanding || (authResolved && currentLoginUser === null);
+  const showAuthPlaceholder =
+    !showAuthenticatedNavigation && !showGetStarted;
 
   const initials =
     currentLoginUser?.name
@@ -327,7 +327,7 @@ export default function Header() {
                 );
               })}
             </nav>
-            ) : (
+            ) : showGetStarted ? (
               <AuthEntryButton
                 ariaLabel="Get started with HouseHub"
                 className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-[11px] font-semibold text-white transition hover:bg-blue-500 sm:hidden"
@@ -335,6 +335,11 @@ export default function Header() {
                 Get started
                 <ArrowRight size={13} />
               </AuthEntryButton>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="h-9 w-[100px] shrink-0 sm:hidden"
+              />
             )}
 
             {/* sm to md: Text-only navigation */}
@@ -363,7 +368,7 @@ export default function Header() {
                 );
               })}
             </nav>
-            ) : (
+            ) : showGetStarted ? (
               <AuthEntryButton
                 ariaLabel="Get started with HouseHub"
                 className="hidden min-h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500 sm:inline-flex md:hidden"
@@ -371,6 +376,11 @@ export default function Header() {
                 Get started
                 <ArrowRight size={14} />
               </AuthEntryButton>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="hidden h-10 w-[120px] shrink-0 sm:block md:hidden"
+              />
             )}
 
             {/* md and above: Full desktop navigation */}
@@ -494,7 +504,7 @@ export default function Header() {
                 </>
               )}
               </>
-              ) : (
+              ) : showGetStarted ? (
                 <AuthEntryButton
                   ariaLabel="Get started with HouseHub"
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,0.22)] transition hover:bg-blue-500"
@@ -502,6 +512,11 @@ export default function Header() {
                   Get started
                   <ArrowRight size={15} />
                 </AuthEntryButton>
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="h-11 w-[140px] shrink-0"
+                />
               )}
             </div>
           </div>
