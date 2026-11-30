@@ -38,7 +38,7 @@ export default function StudentNavigation({
     },
     {
       label: "Jobs",
-      href: `/home/students/jobs${query}`,
+      href: `/home/stuJobs?studentId=${studentId}&projectId=${projectId}`,
       icon: BriefcaseBusiness,
     },
     {

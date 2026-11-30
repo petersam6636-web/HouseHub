@@ -357,13 +357,12 @@ function TransactionMessagesContent() {
               type="button"
               onClick={() => router.push(backHref)}
               aria-label="Back to student transactions"
-              className="flex h-11 w-full shrink-0 items-center justify-start gap-2 rounded-xl border border-white/[0.08] bg-[#0B1424] px-3 text-slate-300 transition hover:border-blue-500/30 hover:text-white sm:size-11 sm:w-auto sm:justify-center sm:px-0"
+              className="flex size-11 min-w-11 max-w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1424] text-slate-300 transition hover:border-blue-500/30 hover:text-white"
             >
               <ArrowLeft size={18} />
-              <span className="text-xs font-medium sm:hidden">Back</span>
             </button>
 
-            <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                   Transaction history
@@ -474,8 +473,64 @@ function TransactionMessagesContent() {
                 return (
                   <article
                     key={transaction.id}
-                    className="rounded-3xl border border-white/[0.08] bg-[#0B1424] p-4 shadow-[0_12px_36px_rgba(0,0,0,0.12)] sm:p-5"
+                    className="relative rounded-3xl border border-white/[0.08] bg-[#0B1424] p-4 pr-12 shadow-[0_12px_36px_rgba(0,0,0,0.12)] sm:p-5 sm:pr-14"
                   >
+                    <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuId((openId) =>
+                              openId === transaction.id
+                                ? null
+                                : transaction.id
+                            )
+                          }
+                          disabled={
+                            Boolean(deletingTransactionId) ||
+                            isDeletingAll
+                          }
+                          aria-label="Transaction actions"
+                          aria-expanded={openMenuId === transaction.id}
+                          className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
+                        >
+                          <MoreVertical size={18} />
+                        </button>
+
+                        {openMenuId === transaction.id && (
+                          <div className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-xl border border-white/[0.1] bg-[#101827] p-1.5 shadow-xl shadow-black/40">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setDeleteConfirmation({
+                                  kind: "single",
+                                  transactionId: transaction.id,
+                                });
+                                setNotice(null);
+                              }}
+                              disabled={
+                                Boolean(deletingTransactionId) ||
+                                isDeletingAll
+                              }
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-300 transition hover:bg-red-500/10 disabled:opacity-50"
+                            >
+                              {deletingTransactionId === transaction.id ? (
+                                <Loader2
+                                  size={14}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <Trash2 size={14} />
+                              )}
+                              {deletingTransactionId === transaction.id
+                                ? "Deleting"
+                                : "Delete"}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     <div className="flex items-start gap-3 sm:gap-4">
                       <div
                         className={`flex size-11 shrink-0 items-center justify-center rounded-2xl border ${iconClass}`}
@@ -516,65 +571,6 @@ function TransactionMessagesContent() {
                                   {money(Math.abs(amount))}
                                 </p>
                               )}
-                              <div className="relative">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setOpenMenuId((openId) =>
-                                      openId === transaction.id
-                                        ? null
-                                        : transaction.id
-                                    )
-                                  }
-                                  disabled={
-                                    Boolean(deletingTransactionId) ||
-                                    isDeletingAll
-                                  }
-                                  aria-label="Transaction actions"
-                                  aria-expanded={
-                                    openMenuId === transaction.id
-                                  }
-                                  className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
-                                >
-                                  <MoreVertical size={18} />
-                                </button>
-
-                                {openMenuId === transaction.id && (
-                                  <div className="absolute right-0 top-full z-30 mt-1 min-w-36 rounded-xl border border-white/[0.1] bg-[#101827] p-1.5 shadow-xl shadow-black/40">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenMenuId(null);
-                                        setDeleteConfirmation({
-                                          kind: "single",
-                                          transactionId: transaction.id,
-                                        });
-                                        setNotice(null);
-                                      }}
-                                      disabled={
-                                        Boolean(
-                                          deletingTransactionId
-                                        ) || isDeletingAll
-                                      }
-                                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-300 transition hover:bg-red-500/10 disabled:opacity-50"
-                                    >
-                                      {deletingTransactionId ===
-                                      transaction.id ? (
-                                        <Loader2
-                                          size={14}
-                                          className="animate-spin"
-                                        />
-                                      ) : (
-                                        <Trash2 size={14} />
-                                      )}
-                                      {deletingTransactionId ===
-                                      transaction.id
-                                        ? "Deleting"
-                                        : "Delete"}
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
                             </div>
                             <span
                               className={`rounded-full border px-2.5 py-1 text-[10px] font-medium capitalize ${statusClass}`}

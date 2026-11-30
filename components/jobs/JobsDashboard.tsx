@@ -3,11 +3,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Plus,
-  Users,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import Header from "@/components/Header";
 import useApp from "@/lib/useApp";
@@ -19,11 +15,13 @@ import type {
 
 import JobsHeroSection from "./JobsHeroSection";
 import JobNavigations, {
+  type JobContentFilter,
   type JobNavigationTab,
 } from "./JobNavigations";
 import JobCreateModal from "./JobCreateModal";
 import JobOverviewCards from "./JobOverviewCards";
 import JobList from "./JobList";
+import JobSchedulePanel from "./JobSchedulePanel";
 import StudentJobAssignmentsPanel from "./StudentJobAssignmentsPanel";
 import JobSchedulingModal from "./JobSchedulingModal";
 
@@ -35,7 +33,9 @@ export default function JobsDashboard({
   project,
 }: JobsDashboardProps) {
   const [activeTab, setActiveTab] =
-    useState<JobNavigationTab>("daily");
+    useState<JobNavigationTab | null>("daily");
+  const [activeFilter, setActiveFilter] =
+    useState<JobContentFilter>("daily");
   const [createType, setCreateType] =
     useState<"daily" | "part-time" | null>(null);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
@@ -46,13 +46,15 @@ export default function JobsDashboard({
   const dailyJobs = useMemo(
     () =>
       [...allDailyJobs]
-        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 10),
     [allDailyJobs]
   );
   const partTimeJobs = useMemo(
     () =>
       [...allPartTimeJobs]
-        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 10),
     [allPartTimeJobs]
   );
   const students = project.students ?? [];
@@ -68,10 +70,19 @@ export default function JobsDashboard({
 
   const openCreateModal = (jobType: "daily" | "part-time") => {
     setActiveTab(jobType);
+    setActiveFilter(jobType);
     setCreateType(jobType);
   };
 
-  const openScheduleModal = () => setIsScheduleOpen(true);
+  const openScheduleModal = () => {
+    setActiveTab("schedule");
+    setIsScheduleOpen(true);
+  };
+
+  const handleFilterChange = (filter: JobContentFilter) => {
+    setActiveFilter(filter);
+    setActiveTab(null);
+  };
 
   const handleJobCreated = (job: DailyJob | PartTimeJob) => {
     setProjects((currentProjects) =>
@@ -144,22 +155,18 @@ export default function JobsDashboard({
       title: "Daily jobs",
       description: "Daily duties added to this project.",
       count: allDailyJobs.length,
-      actionLabel: "Add daily job",
     },
     "part-time": {
       title: "Part-time jobs",
       description: "Part-time opportunities added to this project.",
       count: allPartTimeJobs.length,
-      actionLabel: "Add part-time job",
     },
     students: {
       title: "Student jobs",
       description: "Job assignments currently recorded for each student.",
       count: assignmentCount,
-      actionLabel: "Assign jobs",
     },
-  }[activeTab];
-  const ActionIcon = activeTab === "students" ? Users : Plus;
+  }[activeFilter];
 
   return (
     <>
@@ -180,6 +187,14 @@ export default function JobsDashboard({
 
           <JobsHeroSection project={project} />
 
+          <JobNavigations
+            activeTab={activeTab}
+            activeFilter={activeFilter}
+            onFilterChange={handleFilterChange}
+            onSchedule={openScheduleModal}
+            onCreate={openCreateModal}
+          />
+
           <JobOverviewCards
             dailyCount={allDailyJobs.length}
             partTimeCount={allPartTimeJobs.length}
@@ -188,66 +203,54 @@ export default function JobsDashboard({
           />
 
           <section className="mt-6 rounded-[24px] border border-white/[0.07] bg-[#0B1424] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.12)] sm:p-5">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-white">
-                  {contentDetails.title}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  {contentDetails.description}
-                </p>
-                <p className="mt-2 text-[10px] font-medium text-slate-500">
-                  {contentDetails.count}{" "}
-                  {activeTab === "daily"
-                    ? "daily jobs"
-                    : activeTab === "part-time"
-                      ? "part-time jobs"
-                      : "assignments"}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() =>
-                    activeTab === "students"
-                      ? openScheduleModal()
-                      : openCreateModal(activeTab)
-                  }
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                >
-                  <ActionIcon size={15} />
-                  {contentDetails.actionLabel}
-                </button>
-                <JobNavigations
-                  activeTab={activeTab}
-                  onChange={setActiveTab}
-                />
-              </div>
-            </header>
-
-            {activeTab === "daily" && (
-              <JobList
-                jobs={dailyJobs}
-                jobType="daily"
-                assignmentCounts={assignmentCounts}
-              />
-            )}
-
-            {activeTab === "part-time" && (
-              <JobList
-                jobs={partTimeJobs}
-                jobType="part-time"
-                assignmentCounts={assignmentCounts}
-              />
-            )}
-
-            {activeTab === "students" && (
-              <StudentJobAssignmentsPanel
-                students={students}
+            {activeTab === "schedule" ? (
+              <JobSchedulePanel
                 dailyJobs={allDailyJobs}
                 partTimeJobs={allPartTimeJobs}
               />
+            ) : (
+              <>
+                <header className="flex flex-col gap-2">
+                  <h2 className="text-sm font-semibold text-white">
+                    {contentDetails.title}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {contentDetails.description}
+                  </p>
+                  <p className="text-[10px] font-medium text-slate-500">
+                    {contentDetails.count}{" "}
+                    {activeFilter === "daily"
+                      ? "daily jobs"
+                      : activeFilter === "part-time"
+                        ? "part-time jobs"
+                        : "assignments"}
+                  </p>
+                </header>
+
+                {activeFilter === "daily" && (
+                  <JobList
+                    jobs={dailyJobs}
+                    jobType="daily"
+                    assignmentCounts={assignmentCounts}
+                  />
+                )}
+
+                {activeFilter === "part-time" && (
+                  <JobList
+                    jobs={partTimeJobs}
+                    jobType="part-time"
+                    assignmentCounts={assignmentCounts}
+                  />
+                )}
+
+                {activeFilter === "students" && (
+                  <StudentJobAssignmentsPanel
+                    students={students}
+                    dailyJobs={allDailyJobs}
+                    partTimeJobs={allPartTimeJobs}
+                  />
+                )}
+              </>
             )}
           </section>
 

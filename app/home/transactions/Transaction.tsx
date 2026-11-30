@@ -641,26 +641,23 @@ export default function StudentTransactionsPage() {
       <main className="px-3 py-5 sm:px-5 sm:py-7">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
-          <header className="flex flex-wrap items-start justify-between gap-3">
+          <header className="flex flex-row items-center justify-between gap-3">
             <button
               onClick={goBack}
-              className="flex h-11 w-full items-center justify-start gap-2 rounded-xl border border-white/[0.08] bg-[#0B1424] px-3 text-sm text-slate-300 transition hover:border-blue-500/30 hover:text-white sm:w-auto sm:justify-center"
+              aria-label="Back to student details"
+              className="flex h-11 min-w-[5rem] max-w-[6rem] shrink-0 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#0B1424] px-3 text-sm text-slate-300 transition hover:border-blue-500/30 hover:text-white"
             >
               <ArrowLeft size={17} />
-
-              <span className="hidden sm:inline">
-                Student details
-              </span>
-              <span className="sm:hidden">Back to student details</span>
+              <span>Back</span>
             </button>
 
-            <div className="ml-auto flex items-center gap-2 rounded-xl border border-blue-500/15 bg-blue-500/[0.07] px-3 py-2">
+            <div className="flex min-w-0 max-w-[12rem] items-center gap-2 rounded-xl border border-blue-500/15 bg-blue-500/[0.07] px-3 py-2">
               <ShieldCheck
                 size={16}
                 className="text-blue-400"
               />
 
-              <span className="text-xs font-medium text-blue-300">
+              <span className="truncate text-xs font-medium text-blue-300">
                 Secure transactions
               </span>
             </div>

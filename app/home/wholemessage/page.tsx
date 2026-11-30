@@ -334,12 +334,11 @@ function WholeMessageContent() {
             <Link
               href={`/home/${project.id}`}
               aria-label="Back to project dashboard"
-              className="flex h-11 w-full shrink-0 items-center justify-start gap-2 rounded-xl border border-white/[0.08] bg-[#0B1424] px-3 text-slate-300 transition hover:border-blue-500/30 hover:text-white sm:size-11 sm:w-auto sm:justify-center sm:px-0"
+              className="flex size-11  min-w-11 max-w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1424] text-slate-300 transition hover:border-blue-500/30 hover:text-white"
             >
               <ArrowLeft size={18} />
-              <span className="text-xs font-medium sm:hidden">Back</span>
             </Link>
-            <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                   Transactions
@@ -420,8 +419,26 @@ function WholeMessageContent() {
                 return (
                   <article
                     key={transaction.id}
-                    className="rounded-3xl border border-white/[0.08] bg-[#0B1424] p-4 shadow-[0_12px_36px_rgba(0,0,0,0.12)] sm:p-5"
+                    className="relative rounded-3xl border border-white/[0.08] bg-[#0B1424] p-4 pr-12 shadow-[0_12px_36px_rgba(0,0,0,0.12)] sm:p-5 sm:pr-14"
                   >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteConfirmation({
+                          kind: "single",
+                          transaction,
+                        })
+                      }
+                      disabled={isDeleting}
+                      aria-label={`Delete ${isDeposit ? "deposit" : "withdrawal"} for ${transaction.studentName}`}
+                      className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50 sm:right-4 sm:top-4"
+                    >
+                      {deletingTransactionId === transaction.id ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={16} />
+                      )}
+                    </button>
                     <div className="flex items-start gap-3 sm:gap-4">
                       <div
                         className={`flex size-11 shrink-0 items-center justify-center rounded-2xl border ${
@@ -444,38 +461,18 @@ function WholeMessageContent() {
                             </p>
                           </div>
                           <div className="flex flex-col items-end gap-2">
-                            <div className="flex items-center gap-2">
-                              {amount !== null && (
-                                <p
-                                  className={`text-sm font-bold ${
-                                    isDeposit
-                                      ? "text-emerald-300"
-                                      : "text-indigo-300"
-                                  }`}
-                                >
-                                  {isDeposit ? "+" : "-"}
-                                  {money(Math.abs(amount))}
-                                </p>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setDeleteConfirmation({
-                                    kind: "single",
-                                    transaction,
-                                  })
-                                }
-                                disabled={isDeleting}
-                                aria-label={`Delete ${isDeposit ? "deposit" : "withdrawal"} for ${transaction.studentName}`}
-                                className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
+                            {amount !== null && (
+                              <p
+                                className={`text-sm font-bold ${
+                                  isDeposit
+                                    ? "text-emerald-300"
+                                    : "text-indigo-300"
+                                }`}
                               >
-                                {deletingTransactionId === transaction.id ? (
-                                  <Loader2 size={16} className="animate-spin" />
-                                ) : (
-                                  <Trash2 size={16} />
-                                )}
-                              </button>
-                            </div>
+                                {isDeposit ? "+" : "-"}
+                                {money(Math.abs(amount))}
+                              </p>
+                            )}
                             <span
                               className={`rounded-full border px-2.5 py-1 text-[10px] font-medium capitalize ${statusClass}`}
                             >
