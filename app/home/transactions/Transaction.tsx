@@ -1314,8 +1314,8 @@ export default function StudentTransactionsPage() {
                           <ShieldCheck size={16} />
 
                           {action === "deposit"
-                            ? "Complete deposit"
-                            : "Complete withdrawal"}
+                            ? "deposit"
+                            : "withdraw"}
                         </>
                       )}
                     </button>
