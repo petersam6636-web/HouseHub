@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   House,
   Wallet,
   ClipboardCheck,
@@ -16,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 
+import AuthEntryButton from "@/components/AuthEntryButton";
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
 
@@ -251,6 +253,7 @@ export default function Header() {
             </Link>
 
             {/* MOBILE: Icons only below sm */}
+            {currentLoginUser ? (
             <nav className="flex shrink-0 items-center gap-0.5 sm:hidden">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -319,8 +322,18 @@ export default function Header() {
                 );
               })}
             </nav>
+            ) : (
+              <AuthEntryButton
+                ariaLabel="Sign in to HouseHub"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-[11px] font-semibold text-white transition hover:bg-blue-500 sm:hidden"
+              >
+                Sign in
+                <ArrowRight size={13} />
+              </AuthEntryButton>
+            )}
 
             {/* sm to md: Text-only navigation */}
+            {currentLoginUser ? (
             <nav className="hidden shrink-0 items-center gap-0.5 sm:flex md:hidden">
               {navigation.map((item) => {
                 const active = isActive(item.path);
@@ -345,8 +358,18 @@ export default function Header() {
                 );
               })}
             </nav>
+            ) : (
+              <AuthEntryButton
+                ariaLabel="Sign in to HouseHub"
+                className="hidden min-h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500 sm:inline-flex md:hidden"
+              >
+                Sign in
+                <ArrowRight size={14} />
+              </AuthEntryButton>
+            )}
 
             {/* md and above: Full desktop navigation */}
+            {currentLoginUser && (
             <nav className="hidden items-center gap-1 rounded-2xl border border-white/[0.06] bg-[#0B1220] p-1 md:flex">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -373,9 +396,12 @@ export default function Header() {
                 );
               })}
             </nav>
+            )}
 
             {/* RIGHT: User profile - desktop only */}
             <div className="relative hidden shrink-0 md:block">
+              {currentLoginUser ? (
+              <>
               <button
                 type="button"
                 onClick={() => setProfileOpen((open) => !open)}
@@ -461,6 +487,16 @@ export default function Header() {
                     </button>
                   </div>
                 </>
+              )}
+              </>
+              ) : (
+                <AuthEntryButton
+                  ariaLabel="Get started with HouseHub"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,0.22)] transition hover:bg-blue-500"
+                >
+                  Get started
+                  <ArrowRight size={15} />
+                </AuthEntryButton>
               )}
             </div>
           </div>

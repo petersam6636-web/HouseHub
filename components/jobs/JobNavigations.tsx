@@ -89,10 +89,10 @@ export default function JobNavigations({
   onCreate,
 }: JobNavigationsProps) {
   return (
-    <div className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-white/[0.07] bg-white/[0.05] p-2">
+    <div className="mx-auto mt-6 flex w-full max-w-xl items-stretch gap-2">
       <nav
         aria-label="Jobs dashboard navigation"
-        className="grid w-full grid-cols-4 gap-1 sm:gap-2"
+        className="grid min-w-0 flex-1 grid-cols-3 gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.05] p-2 sm:gap-2"
       >
         {navigationItems.map((item) => {
           const Icon = item.icon;
@@ -133,12 +133,14 @@ export default function JobNavigations({
           );
         })}
 
+      </nav>
+      <div className="w-16 shrink-0 sm:w-20">
         <JobFilterMenu
           activeFilter={activeFilter}
           options={filterOptions}
           onChange={onFilterChange}
         />
-      </nav>
+      </div>
     </div>
   );
 }

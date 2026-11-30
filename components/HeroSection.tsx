@@ -1,7 +1,6 @@
 
 "use client";
 
-import Link from "next/link";
 import {
   ArrowDown,
   ArrowRight,
@@ -13,6 +12,7 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
+import AuthEntryButton from "@/components/AuthEntryButton";
 
 const rooms = [
   { width: "w-[72%]", height: "h-2" },
@@ -24,7 +24,10 @@ const bars = [35, 55, 42, 75, 50, 88, 64];
 
 export default function HeroSection() {
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#05070D] text-white">
+    <section
+      id="home"
+      className="relative isolate w-full overflow-hidden bg-[#05070D] text-white"
+    >
       {/* Background atmosphere */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-48 left-[55%] h-[480px] w-[480px] rounded-full bg-blue-600/[0.15] blur-[130px]" />
@@ -61,16 +64,16 @@ export default function HeroSection() {
 
             {/* Buttons */}
             <div className="mt-6 flex flex-col items-center gap-2.5 sm:flex-row sm:justify-center md:justify-start">
-              <Link
-                href="/home/project"
-                className="group inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_25px_rgba(37,99,235,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 sm:w-auto"
+              <AuthEntryButton
+                ariaLabel="Explore HouseHub"
+                className="group inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_25px_rgba(37,99,235,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 disabled:cursor-wait disabled:opacity-75 sm:w-auto"
               >
                 Explore HouseHub
                 <ArrowRight
                   size={15}
                   className="transition-transform duration-300 group-hover:translate-x-1"
                 />
-              </Link>
+              </AuthEntryButton>
 
               <a
                 href="#how-it-works"

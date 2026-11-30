@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
   BriefcaseBusiness,
   ChevronDown,
-  FileText,
+  MessageSquareText,
   Package,
   Receipt,
   MoreHorizontal,
@@ -46,9 +46,9 @@ export default function StudentNavigation({
       icon: Package,
     },
     {
-      label: "Notes",
-      href: `/home/students/chat${query}`,
-      icon: FileText,
+      label: "Feedback",
+      href: `/home/students/view${query}#feedback`,
+      icon: MessageSquareText,
     },
   ];
 
@@ -167,7 +167,7 @@ export default function StudentNavigation({
           </span>
         </Link>
 
-        {/* Notes: visible from sm and above */}
+        {/* Feedback: visible from sm and above */}
         <Link
           href={navigationItems[3].href}
           className={`hidden sm:flex ${linkClass(
@@ -177,7 +177,7 @@ export default function StudentNavigation({
           <div
             className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/[0.12] bg-sky-500/[0.08] text-sky-300 transition-colors group-hover:bg-sky-500/[0.14] ${activeIconClass(navigationItems[3].href)}`}
           >
-            <FileText size={20} />
+            <MessageSquareText size={20} />
           </div>
           <span
             className={`text-[10px] font-medium ${
@@ -186,7 +186,7 @@ export default function StudentNavigation({
                 : "text-slate-400 group-hover:text-sky-300"
             }`}
           >
-            Notes
+            Feedback
           </span>
         </Link>
 
@@ -243,15 +243,15 @@ export default function StudentNavigation({
               <ArrowUpRight className="size-3.5 text-slate-600" />
             </Link>
 
-            {/* Notes */}
+            {/* Feedback */}
             <Link
               href={navigationItems[3].href}
               role="menuitem"
               onClick={() => setIsMoreOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
             >
-              <FileText className="size-4 text-blue-400" />
-              <span className="flex-1">Notes</span>
+              <MessageSquareText className="size-4 text-blue-400" />
+              <span className="flex-1">Feedback</span>
               <ArrowUpRight className="size-3.5 text-slate-600" />
             </Link>
           </div>

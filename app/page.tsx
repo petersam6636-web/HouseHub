@@ -1,4 +1,5 @@
-import RegisterPage from "./register/RegisterPage";
-export default function page(){
-  return <RegisterPage />
+import { redirect } from "next/navigation";
+
+export default function Page() {
+  redirect("/home");
 }

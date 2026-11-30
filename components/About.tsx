@@ -18,7 +18,7 @@ const areas = [
 export default function AboutHouseHub() {
   return (
     <section
-      id="about-househub"
+      id="about"
       className="relative isolate w-full overflow-hidden bg-[#070B13] text-white"
     >
       {/* Subtle blue atmosphere */}

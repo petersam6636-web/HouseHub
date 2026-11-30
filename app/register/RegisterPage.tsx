@@ -36,7 +36,9 @@ export default function RegisterPage() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: new URL("/home", window.location.origin).toString() },
+        options: {
+          redirectTo: new URL("/home/project", window.location.origin).toString(),
+        },
       });
 
       if (error) setError(error.message);
@@ -60,7 +62,7 @@ export default function RegisterPage() {
           return;
         }
 
-        router.replace("/home");
+        router.replace("/home/project");
         return;
       }
 
@@ -68,7 +70,10 @@ export default function RegisterPage() {
         email,
         password,
         options: {
-          emailRedirectTo: new URL("/", window.location.origin).toString(),
+          emailRedirectTo: new URL(
+            "/home/project",
+            window.location.origin
+          ).toString(),
         },
       });
 
@@ -78,7 +83,7 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        router.replace("/home");
+        router.replace("/home/project");
         return;
       }
 
@@ -110,7 +115,7 @@ export default function RegisterPage() {
     <main ref={pageRef} className="register-page">
       <section className="register-card" aria-labelledby="auth-heading">
         <div className="register-brand">
-          <Link href="/" className="register-brand-link" aria-label="HouseHub home">
+          <Link href="/home" className="register-brand-link" aria-label="HouseHub home">
             <Image
               src="/househub_logo.png"
               alt=""

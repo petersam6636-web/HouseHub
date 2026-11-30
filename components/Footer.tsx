@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import AuthEntryButton from "@/components/AuthEntryButton";
 
 const footerLinks = {
   Explore: [
@@ -17,8 +18,8 @@ const footerLinks = {
     { label: "Testimonials", href: "#testimonials" },
   ],
   Resources: [
-    { label: "How it works", href: "#how-it-works" },
-    { label: "Get started", href: "#get-started" },
+    { label: "How it works", href: "#features" },
+    { label: "Get started", href: "/home/register" },
     { label: "Contact", href: "#contact" },
   ],
 };
@@ -27,7 +28,7 @@ const copyrightYear = new Date().getFullYear();
 
 export default function Footer() {
   return (
-    <footer className="relative isolate overflow-hidden rounded-[2rem] border-t border-white/[0.06] bg-[#05070D] text-white">
+    <footer className="relative isolate overflow-hidden  border-t border-white/[0.06] bg-[#05070D] text-white">
       {/* Background atmosphere */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -bottom-48 left-1/2 h-[420px] w-[700px] -translate-x-1/2 rounded-full bg-blue-600/[0.12] blur-[150px]" />
@@ -70,8 +71,8 @@ export default function Footer() {
                 </p>
               </div>
 
-              <Link
-                href="#get-started"
+              <AuthEntryButton
+                ariaLabel="Get started with HouseHub"
                 className="group inline-flex shrink-0 items-center gap-3 rounded-2xl border border-blue-400/20 bg-blue-500 px-6 py-4 text-sm font-bold text-white shadow-[0_12px_35px_rgba(37,99,235,0.25)] transition-all duration-300 hover:-translate-y-1 hover:bg-blue-400 hover:shadow-[0_18px_45px_rgba(37,99,235,0.35)]"
               >
                 Get started
@@ -80,7 +81,7 @@ export default function Footer() {
                   size={18}
                   className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 />
-              </Link>
+              </AuthEntryButton>
             </div>
           </div>
         </div>
@@ -99,7 +100,7 @@ export default function Footer() {
                   alt="HouseHub logo"
                   width={36}
                   height={36}
-                  className="h-9 w-9 object-contain"
+                  className="h-9 w-9 rounded-xl object-contain"
                 />
               </div>
 
