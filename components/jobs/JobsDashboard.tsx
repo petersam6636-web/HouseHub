@@ -3,7 +3,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Users,
+} from "lucide-react";
 
 import Header from "@/components/Header";
 import useApp from "@/lib/useApp";
@@ -20,7 +24,7 @@ import JobNavigations, {
 import JobCreateModal from "./JobCreateModal";
 import JobOverviewCards from "./JobOverviewCards";
 import JobList from "./JobList";
-import JobSchedulePanel from "./JobSchedulePanel";
+import StudentJobAssignmentsPanel from "./StudentJobAssignmentsPanel";
 import JobSchedulingModal from "./JobSchedulingModal";
 
 type JobsDashboardProps = {
@@ -69,10 +73,7 @@ export default function JobsDashboard({
     setCreateType(jobType);
   };
 
-  const openScheduleModal = () => {
-    setActiveTab("schedule");
-    setIsScheduleOpen(true);
-  };
+  const openScheduleModal = () => setIsScheduleOpen(true);
 
   const handleJobCreated = (job: DailyJob | PartTimeJob) => {
     setProjects((currentProjects) =>
@@ -140,6 +141,27 @@ export default function JobsDashboard({
       ),
     [students]
   );
+  const contentDetails = {
+    daily: {
+      title: "Daily jobs",
+      description: "Daily duties added to this project.",
+      count: allDailyJobs.length,
+      actionLabel: "Add daily job",
+    },
+    "part-time": {
+      title: "Part-time jobs",
+      description: "Part-time opportunities added to this project.",
+      count: allPartTimeJobs.length,
+      actionLabel: "Add part-time job",
+    },
+    students: {
+      title: "Student jobs",
+      description: "Job assignments currently recorded for each student.",
+      count: assignmentCount,
+      actionLabel: "Assign jobs",
+    },
+  }[activeTab];
+  const ActionIcon = activeTab === "students" ? Users : Plus;
 
   return (
     <>
@@ -160,18 +182,51 @@ export default function JobsDashboard({
 
           <JobsHeroSection project={project} />
 
-          <JobNavigations
-            activeTab={activeTab}
-            onSchedule={openScheduleModal}
-            onCreate={openCreateModal}
-          />
-
           <JobOverviewCards
             dailyCount={allDailyJobs.length}
             partTimeCount={allPartTimeJobs.length}
             studentCount={students.length}
             assignmentCount={assignmentCount}
           />
+
+          <section className="mt-6 rounded-[24px] border border-white/[0.07] bg-[#0B1424] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.12)] sm:p-5">
+            <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-white">
+                  {contentDetails.title}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {contentDetails.description}
+                </p>
+                <p className="mt-2 text-[10px] font-medium text-slate-500">
+                  {contentDetails.count}{" "}
+                  {activeTab === "daily"
+                    ? "daily jobs"
+                    : activeTab === "part-time"
+                      ? "part-time jobs"
+                      : "assignments"}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    activeTab === "students"
+                      ? openScheduleModal()
+                      : openCreateModal(activeTab)
+                  }
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                >
+                  <ActionIcon size={15} />
+                  {contentDetails.actionLabel}
+                </button>
+                <JobNavigations
+                  activeTab={activeTab}
+                  onChange={setActiveTab}
+                />
+              </div>
+            </header>
 
           {activeTab === "daily" && (
             <JobList
@@ -189,12 +244,14 @@ export default function JobsDashboard({
             />
           )}
 
-          {activeTab === "schedule" && (
-            <JobSchedulePanel
+          {activeTab === "students" && (
+            <StudentJobAssignmentsPanel
+              students={students}
               dailyJobs={allDailyJobs}
               partTimeJobs={allPartTimeJobs}
             />
           )}
+          </section>
 
           <footer className="mt-10 border-t border-white/[0.05] py-5">
             <p className="text-center text-[10px] text-slate-600">

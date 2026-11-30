@@ -478,7 +478,7 @@ export default function JobSchedulingModal({
                           ? "daily_next_ran_at"
                           : "part_time_next_run_at"
                       } timestamp column in Supabase to enable the ${
-                        selectedJobType === "daily" ? "60-day" : "3-day"
+                        selectedJobType === "daily" ? "31-day" : "3-day"
                       } cooldown.`
                     : nextEligibleAt
                       ? `${allStudentsAssigned ? "All students are assigned. " : ""}Next schedule: ${formatDate(nextEligibleAt)}`

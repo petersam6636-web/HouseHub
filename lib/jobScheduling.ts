@@ -285,7 +285,7 @@ async function runScheduleProjectJobs(
     | null = null;
 
   if (enforceCooldown) {
-    const cooldownDays = jobType === "daily" ? 60 : 3;
+    const cooldownDays = jobType === "daily" ? 31 : 3;
     updatedNextEligibleAt = new Date(
       Date.now() + cooldownDays * 24 * 60 * 60 * 1000
     ).toISOString();

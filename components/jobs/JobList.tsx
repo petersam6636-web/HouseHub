@@ -59,7 +59,7 @@ export default function JobList({
             </p>
 
             <p className="mt-2 max-w-xs text-xs leading-5 text-slate-500">
-              Select {title === "daily" ? "Daily jobs" : "Part-time jobs"} above to add the first one.
+              Use Add {title === "daily" ? "daily" : "part-time"} job above to add the first one.
             </p>
           </div>
         ) : (

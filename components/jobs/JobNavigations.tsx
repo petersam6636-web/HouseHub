@@ -1,21 +1,19 @@
-
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
-  CalendarDays,
-  CalendarClock,
   BriefcaseBusiness,
+  CalendarDays,
+  ChevronDown,
+  MoreHorizontal,
+  Users,
 } from "lucide-react";
 
-export type JobNavigationTab =
-  | "daily"
-  | "part-time"
-  | "schedule";
+export type JobNavigationTab = "daily" | "part-time" | "students";
 
 type JobNavigationsProps = {
   activeTab: JobNavigationTab;
-  onSchedule: () => void;
-  onCreate: (tab: "daily" | "part-time") => void;
+  onChange: (tab: JobNavigationTab) => void;
 };
 
 const navigationItems = [
@@ -24,77 +22,125 @@ const navigationItems = [
     label: "Daily jobs",
     icon: CalendarDays,
     accent: "blue",
-    inactiveLabelClass: "group-hover:text-blue-300",
   },
   {
     id: "part-time",
     label: "Part-time jobs",
     icon: BriefcaseBusiness,
     accent: "cyan",
-    inactiveLabelClass: "group-hover:text-cyan-300",
   },
   {
-    id: "schedule",
-    label: "Schedule jobs",
-    icon: CalendarClock,
+    id: "students",
+    label: "Student jobs",
+    icon: Users,
     accent: "indigo",
-    inactiveLabelClass: "group-hover:text-indigo-300",
   },
 ] as const;
 
 const accentClasses = {
-  blue: "border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14] group-hover:text-blue-300",
-  cyan: "border-cyan-400/[0.12] bg-cyan-500/[0.08] text-cyan-300 transition-colors group-hover:bg-cyan-500/[0.14] group-hover:text-cyan-300",
-  indigo:
-    "border-indigo-400/[0.12] bg-indigo-500/[0.08] text-indigo-300 transition-colors group-hover:bg-indigo-500/[0.14] group-hover:text-indigo-300",
+  blue: "text-blue-300",
+  cyan: "text-cyan-300",
+  indigo: "text-indigo-300",
 } as const;
 
 export default function JobNavigations({
   activeTab,
-  onSchedule,
-  onCreate,
+  onChange,
 }: JobNavigationsProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsOpen(false);
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const activeItem = navigationItems.find(
+    (item) => item.id === activeTab
+  )!;
+
   return (
-    <nav
-      aria-label="Jobs dashboard navigation"
-      className="mx-auto mt-6 grid w-full max-w-xl grid-cols-3 gap-3"
-    >
-      {navigationItems.map((item) => {
-        const Icon = item.icon;
-        const active = activeTab === item.id;
-
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() =>
-              item.id === "schedule"
-                ? onSchedule()
-                : onCreate(item.id)
-            }
-            aria-pressed={active}
-            className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${
-              active ? "text-blue-300" : "text-slate-400"
-            }`}
+    <div ref={menuRef} className="relative z-30">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        onClick={() => setIsOpen((open) => !open)}
+        className={`group flex items-center gap-2 rounded-2xl border border-white/[0.07] bg-[#0B1424] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-blue-400/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          isOpen ? "border-blue-400/25 text-white" : ""
+        }`}
+      >
+        <span className="flex size-9 items-center justify-center rounded-xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14]">
+          <MoreHorizontal size={19} />
+        </span>
+        <span>Filter</span>
+        {activeItem && (
+          <span
+            className={`hidden sm:inline ${accentClasses[activeItem.accent]}`}
           >
-            <div
-              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]}`}
-            >
-              <Icon size={20} />
-            </div>
+            {activeItem.label}
+          </span>
+        )}
+        <ChevronDown
+          className={`size-3.5 text-slate-500 transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
 
-            <span
-              className={`text-[10px] font-medium ${
-                active
-                  ? "text-blue-300"
-                  : `text-slate-400 ${item.inactiveLabelClass}`
+      <div
+        role="menu"
+        aria-label="Filter job dashboard"
+        className={`absolute right-0 top-full mt-2 w-52 origin-top-right rounded-2xl border border-slate-700/80 bg-[#0B1220] p-2 shadow-2xl shadow-black/40 transition-all duration-200 ${
+          isOpen
+            ? "visible translate-y-0 scale-100 opacity-100"
+            : "invisible -translate-y-2 scale-95 opacity-0"
+        }`}
+      >
+        {navigationItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={active}
+              onClick={() => {
+                onChange(item.id);
+                setIsOpen(false);
+              }}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition hover:bg-white/[0.06] hover:text-white ${
+                active ? "bg-blue-500/[0.08] text-white" : "text-slate-300"
               }`}
             >
-              {item.label}
-            </span>
-          </button>
-        );
-      })}
-    </nav>
+              <Icon
+                className={`size-4 ${accentClasses[item.accent]}`}
+              />
+              <span className="flex-1">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

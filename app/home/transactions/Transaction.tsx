@@ -157,10 +157,10 @@ function BalanceChart({
         <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] p-5 sm:p-6">
           <div>
             <h2 className="text-lg font-bold text-white">
-              Balance history
+              Transaction analysis
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Completed deposits and withdrawals
+              Deposits compared with withdrawals
             </p>
           </div>
 
@@ -175,12 +175,12 @@ function BalanceChart({
           </div>
 
           <h3 className="font-semibold text-white">
-            No balance history yet
+            No transaction analysis yet
           </h3>
 
           <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
             Completed deposits and withdrawals will appear here
-            when this student has transaction activity.
+            once this student has transaction activity.
           </p>
         </div>
       </section>
@@ -197,11 +197,11 @@ function BalanceChart({
 
           <div>
             <h2 className="text-lg font-bold text-white">
-              Balance history
+              Transaction analysis
             </h2>
 
             <p className="mt-1 text-xs text-slate-500">
-              Completed deposits and withdrawals
+              Deposits compared with withdrawals
             </p>
           </div>
         </div>
@@ -750,7 +750,10 @@ export default function StudentTransactionsPage() {
           </section>
 
           {/* Secure transaction actions */}
-          <section className="mx-auto w-full max-w-sm">
+          <section
+            id="transaction-actions"
+            className="mx-auto w-full max-w-sm scroll-mt-24"
+          >
             <div className="flex justify-center gap-2">
               <button
                 type="button"
