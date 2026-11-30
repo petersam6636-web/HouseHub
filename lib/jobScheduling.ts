@@ -73,7 +73,6 @@ async function runScheduleProjectJobs(
   let project: {
     id: string;
     academic_year: string;
-    daily_time: string | null;
     daily_next_ran_at: string | null;
     part_time_next_run_at: string | null;
   } | null;
@@ -81,7 +80,7 @@ async function runScheduleProjectJobs(
   if (jobType === "daily") {
     const { data, error } = await supabase
       .from("projects")
-      .select("id, academic_year, daily_time, daily_next_ran_at")
+      .select("id, academic_year, daily_next_ran_at")
       .eq("id", projectId)
       .maybeSingle();
 
@@ -100,7 +99,6 @@ async function runScheduleProjectJobs(
     project = data
       ? {
           ...data,
-          daily_time: null,
           daily_next_ran_at: null,
         }
       : null;
@@ -110,7 +108,7 @@ async function runScheduleProjectJobs(
 
   const storedNextEligibleAt =
     jobType === "daily"
-      ? project.daily_next_ran_at ?? project.daily_time
+      ? project.daily_next_ran_at
       : project.part_time_next_run_at;
   const nextEligibleTime = storedNextEligibleAt
     ? getScheduleDateTime(storedNextEligibleAt)
@@ -287,8 +285,9 @@ async function runScheduleProjectJobs(
     | null = null;
 
   if (enforceCooldown) {
+    const cooldownDays = jobType === "daily" ? 60 : 3;
     updatedNextEligibleAt = new Date(
-      Date.now() + 3 * 24 * 60 * 60 * 1000
+      Date.now() + cooldownDays * 24 * 60 * 60 * 1000
     ).toISOString();
 
     cooldownUpdate =

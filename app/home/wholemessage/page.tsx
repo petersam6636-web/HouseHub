@@ -54,7 +54,7 @@ export default function WholeMessagePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#05070D]">
+        <div className="min-h-dvh bg-[#0B1220]">
           <Header />
           <main className="flex min-h-[60vh] items-center justify-center px-4 text-sm text-slate-400">
             Loading project transactions...
@@ -290,7 +290,7 @@ function WholeMessageContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh bg-[#05070D] text-white">
+      <div className="min-h-dvh bg-[#0B1220] text-white">
         <Header />
         <main className="flex min-h-[60vh] items-center justify-center px-4 text-sm text-slate-400">
           Loading project transactions...
@@ -301,10 +301,10 @@ function WholeMessageContent() {
 
   if (!project) {
     return (
-      <div className="min-h-dvh bg-[#05070D] text-white">
+      <div className="min-h-dvh bg-[#0B1220] text-white">
         <Header />
         <main className="px-3 py-8 sm:px-5">
-          <section className="mx-auto max-w-xl rounded-3xl border border-white/[0.08] bg-[#0B1220] p-7 text-center">
+          <section className="mx-auto max-w-xl rounded-3xl border border-white/[0.08] bg-[#0B1424] p-7 text-center">
             <AlertCircle className="mx-auto mb-4 text-blue-400" size={34} />
             <h1 className="text-lg font-semibold">
               Transactions unavailable
@@ -326,19 +326,20 @@ function WholeMessageContent() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#05070D] text-white">
+    <div className="min-h-dvh bg-[#0B1220] text-white">
       <Header />
       <main className="px-3 py-5 sm:px-5 sm:py-7">
-        <div className="mx-auto max-w-3xl space-y-6">
-          <header className="flex items-center gap-4">
+        <div className="mx-auto w-full max-w-6xl space-y-6">
+          <header className="flex flex-wrap items-start gap-3 sm:gap-4">
             <Link
               href={`/home/${project.id}`}
               aria-label="Back to project dashboard"
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1220] text-slate-300 transition hover:border-blue-500/30 hover:text-white"
+              className="flex h-11 w-full shrink-0 items-center justify-start gap-2 rounded-xl border border-white/[0.08] bg-[#0B1424] px-3 text-slate-300 transition hover:border-blue-500/30 hover:text-white sm:size-11 sm:w-auto sm:justify-center sm:px-0"
             >
               <ArrowLeft size={18} />
+              <span className="text-xs font-medium sm:hidden">Back</span>
             </Link>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-full sm:basis-auto">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                   Transactions
@@ -357,7 +358,7 @@ function WholeMessageContent() {
                 onClick={() => setDeleteConfirmation({ kind: "all" })}
                 disabled={isDeleting}
                 aria-label="Delete all deposits and withdrawals"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-400/15 bg-red-500/[0.07] px-3 py-2 text-[11px] font-semibold text-red-300 transition hover:bg-red-500/[0.14] disabled:opacity-50"
+                className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-400/15 bg-red-500/[0.07] px-3 py-2 text-[11px] font-semibold text-red-300 transition hover:bg-red-500/[0.14] disabled:opacity-50"
               >
                 {isDeleting && !deletingTransactionId ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -388,8 +389,8 @@ function WholeMessageContent() {
           )}
 
           {transactions.length === 0 ? (
-            <section className="rounded-3xl border border-white/[0.08] bg-[#0B1220] px-5 py-14 text-center">
-              <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080D18] text-slate-500">
+            <section className="rounded-3xl border border-white/[0.08] bg-[#0B1424] px-5 py-14 text-center">
+              <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080E19] text-slate-500">
                 <Wallet size={24} />
               </div>
               <h2 className="font-semibold text-white">
@@ -419,7 +420,7 @@ function WholeMessageContent() {
                 return (
                   <article
                     key={transaction.id}
-                    className="rounded-3xl border border-white/[0.08] bg-[#0B1220] p-4 shadow-[0_12px_36px_rgba(0,0,0,0.12)] sm:p-5"
+                    className="rounded-3xl border border-white/[0.08] bg-[#0B1424] p-4 shadow-[0_12px_36px_rgba(0,0,0,0.12)] sm:p-5"
                   >
                     <div className="flex items-start gap-3 sm:gap-4">
                       <div
@@ -482,8 +483,8 @@ function WholeMessageContent() {
                             </span>
                           </div>
                         </div>
-                        <div className="mt-4 max-w-[95%] rounded-2xl rounded-tl-md border border-white/[0.06] bg-[#080D18] px-4 py-3">
-                          <p className="break-words text-sm leading-6 text-slate-300">
+                        <div className="mt-3 max-w-[95%] rounded-2xl rounded-tl-md border border-white/[0.06] bg-[#080E19] px-3.5 py-2.5">
+                          <p className="break-words text-sm leading-5 text-slate-300">
                             {transaction.description?.trim() ||
                               "No additional details were provided."}
                           </p>

@@ -145,11 +145,16 @@ export default function StudentsPage() {
   ]);
 
   const filteredStudents = useMemo(() => {
+    const newestFirst = [...students].sort(
+      (first, second) =>
+        new Date(second.created_at).getTime() -
+        new Date(first.created_at).getTime()
+    );
     const query = search.trim().toLowerCase();
 
-    if (!query) return students;
+    if (!query) return newestFirst;
 
-    return students.filter(
+    return newestFirst.filter(
       (student: StudentDetailsWithRelations) => {
         const name = student.full_name?.toLowerCase() ?? "";
         const index = student.index_number?.toLowerCase() ?? "";

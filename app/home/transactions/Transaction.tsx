@@ -111,7 +111,7 @@ function BalanceChart({
           "rgba(52, 211, 153, 0.82)",
           "rgba(129, 140, 248, 0.82)",
         ],
-        borderColor: "#0B1220",
+        borderColor: "#0B1424",
         borderWidth: 4,
         hoverOffset: 8,
       },
@@ -153,7 +153,7 @@ function BalanceChart({
 
   if (deposits === 0 && withdrawals === 0) {
     return (
-      <section className="min-w-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0B1220]">
+      <section className="min-w-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0B1424]">
         <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] p-5 sm:p-6">
           <div>
             <h2 className="text-lg font-bold text-white">
@@ -170,7 +170,7 @@ function BalanceChart({
         </div>
 
         <div className="flex flex-col items-center px-5 py-12 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080D18] text-slate-500">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080E19] text-slate-500">
             <Wallet size={24} />
           </div>
 
@@ -188,7 +188,7 @@ function BalanceChart({
   }
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0B1220]">
+    <section className="min-w-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0B1424]">
       <div className="flex flex-col gap-4 border-b border-white/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-center gap-3">
           <div className="flex size-11 items-center justify-center rounded-2xl border border-blue-500/15 bg-blue-500/10 text-blue-400">
@@ -206,7 +206,7 @@ function BalanceChart({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-[#080D18] px-4 py-3 sm:min-w-48">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#080E19] px-4 py-3 sm:min-w-48">
           <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
             Current balance
           </p>
@@ -607,8 +607,8 @@ export default function StudentTransactionsPage() {
     !student
   ) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-[#05070D] px-4">
-        <div className="w-full max-w-md rounded-3xl border border-white/[0.08] bg-[#0B1220] p-7 text-center">
+      <main className="flex min-h-[70vh] items-center justify-center bg-[#0B1220] px-4">
+        <div className="w-full max-w-md rounded-3xl border border-white/[0.08] bg-[#0B1424] p-7 text-center">
           <AlertCircle
             className="mx-auto mb-4 text-blue-400"
             size={34}
@@ -635,25 +635,26 @@ export default function StudentTransactionsPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#05070D] text-white">
+    <div className="min-h-dvh bg-[#0B1220] text-white">
       <Header />
 
       <main className="px-3 py-5 sm:px-5 sm:py-7">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
-          <header className="flex items-center justify-between gap-3">
+          <header className="flex flex-wrap items-start justify-between gap-3">
             <button
               onClick={goBack}
-              className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0B1220] px-3 py-2.5 text-sm text-slate-300 transition hover:border-blue-500/30 hover:text-white"
+              className="flex h-11 w-full items-center justify-start gap-2 rounded-xl border border-white/[0.08] bg-[#0B1424] px-3 text-sm text-slate-300 transition hover:border-blue-500/30 hover:text-white sm:w-auto sm:justify-center"
             >
               <ArrowLeft size={17} />
 
               <span className="hidden sm:inline">
                 Student details
               </span>
+              <span className="sm:hidden">Back to student details</span>
             </button>
 
-            <div className="flex items-center gap-2 rounded-xl border border-blue-500/15 bg-blue-500/[0.07] px-3 py-2">
+            <div className="ml-auto flex items-center gap-2 rounded-xl border border-blue-500/15 bg-blue-500/[0.07] px-3 py-2">
               <ShieldCheck
                 size={16}
                 className="text-blue-400"
@@ -666,7 +667,7 @@ export default function StudentTransactionsPage() {
           </header>
 
           {/* Student profile */}
-          <section className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0B1220]">
+          <section className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0B1424]">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.16),transparent_55%)]" />
 
             <div className="absolute -right-24 -top-24 size-72 rounded-full bg-blue-500/[0.06] blur-3xl" />
@@ -723,7 +724,7 @@ export default function StudentTransactionsPage() {
               </div>
 
               {/* Available balance */}
-              <div className="flex min-h-[150px] w-full shrink-0 flex-col justify-center rounded-3xl border border-blue-400/15 bg-[#080D18]/90 px-5 py-6 sm:px-7 lg:min-h-[175px] lg:w-[340px] lg:px-8">
+              <div className="flex min-h-[150px] w-full shrink-0 flex-col justify-center rounded-3xl border border-blue-400/15 bg-[#080E19]/90 px-5 py-6 sm:px-7 lg:min-h-[175px] lg:w-[340px] lg:px-8">
                 <div className="flex items-center gap-2 text-sm font-medium text-slate-400">
                   <Wallet
                     size={17}
@@ -812,7 +813,7 @@ export default function StudentTransactionsPage() {
 
           {/* Summary */}
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex min-h-[112px] items-center rounded-2xl border border-white/[0.07] bg-[#0B1220] p-5 sm:p-6">
+            <div className="flex min-h-[112px] items-center rounded-2xl border border-white/[0.07] bg-[#0B1424] p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-400">
                   <ArrowDownLeft size={19} />
@@ -830,7 +831,7 @@ export default function StudentTransactionsPage() {
               </div>
             </div>
 
-            <div className="flex min-h-[112px] items-center rounded-2xl border border-white/[0.07] bg-[#0B1220] p-5 sm:p-6">
+            <div className="flex min-h-[112px] items-center rounded-2xl border border-white/[0.07] bg-[#0B1424] p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-slate-500/10 p-2.5 text-slate-300">
                   <ArrowUpRight size={19} />
@@ -857,7 +858,7 @@ export default function StudentTransactionsPage() {
             />
 
             {/* Transaction activity */}
-            <section className="min-w-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0B1220]">
+            <section className="min-w-0 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0B1424]">
               <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] p-5 sm:p-6">
                 <div>
                   <h2 className="text-lg font-bold text-white">
@@ -869,7 +870,7 @@ export default function StudentTransactionsPage() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.07] bg-[#080D18] p-2.5 text-slate-400">
+                <div className="rounded-xl border border-white/[0.07] bg-[#080E19] p-2.5 text-slate-400">
                   <Clock3 size={18} />
                 </div>
               </div>
@@ -881,7 +882,7 @@ export default function StudentTransactionsPage() {
                     transaction.state === "withdraw"
                 ).length === 0 ? (
                   <div className="px-5 py-14 text-center">
-                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080D18] text-slate-500">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080E19] text-slate-500">
                       <Wallet size={24} />
                     </div>
 
@@ -998,7 +999,7 @@ export default function StudentTransactionsPage() {
         {action && transactionStep !== "verification" && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5">
             <div
-              className="w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.1] bg-[#0B1220] shadow-2xl shadow-black/50"
+              className="w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.1] bg-[#0B1424] shadow-2xl shadow-black/50"
               style={{
                 animation: "transactionModalIn 200ms ease-out both",
               }}
@@ -1028,7 +1029,7 @@ export default function StudentTransactionsPage() {
                 <button
                   onClick={closeTransaction}
                   disabled={loading}
-                  className="rounded-xl border border-white/[0.07] bg-[#080D18] p-2 text-slate-400 transition hover:text-white disabled:opacity-40"
+                  className="rounded-xl border border-white/[0.07] bg-[#080E19] p-2 text-slate-400 transition hover:text-white disabled:opacity-40"
                 >
                   <X size={18} />
                 </button>
@@ -1074,7 +1075,7 @@ export default function StudentTransactionsPage() {
                         }
                       }}
                       placeholder="Enter your student password"
-                      className="w-full rounded-xl border border-white/[0.08] bg-[#080D18] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
                     />
                   </div>
 
@@ -1092,7 +1093,7 @@ export default function StudentTransactionsPage() {
                   <div className="flex gap-3 pt-1">
                     <button
                       onClick={closeTransaction}
-                      className="flex-1 rounded-xl border border-white/[0.08] bg-[#080D18] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white"
+                      className="flex-1 rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white"
                     >
                       Cancel
                     </button>
@@ -1140,7 +1141,7 @@ export default function StudentTransactionsPage() {
                         setAmount(event.target.value)
                       }
                       placeholder="0.00"
-                      className="w-full rounded-xl border border-white/[0.08] bg-[#080D18] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
                     />
                   </div>
 
@@ -1160,7 +1161,7 @@ export default function StudentTransactionsPage() {
                           ? "Reason for this deposit..."
                           : "Reason for this withdrawal..."
                       }
-                      className="w-full resize-none rounded-xl border border-white/[0.08] bg-[#080D18] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                      className="w-full resize-none rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
                     />
                   </div>
 
@@ -1182,7 +1183,7 @@ export default function StudentTransactionsPage() {
                         setError("");
                       }}
                       disabled={loading}
-                      className="flex-1 rounded-xl border border-white/[0.08] bg-[#080D18] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
+                      className="flex-1 rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
                     >
                       Back
                     </button>
@@ -1226,7 +1227,7 @@ export default function StudentTransactionsPage() {
         {transactionSuccess && (
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5">
             <div
-              className="w-full max-w-sm rounded-3xl border border-blue-500/20 bg-[#0B1220] p-6 text-center shadow-2xl shadow-black/50"
+              className="w-full max-w-sm rounded-3xl border border-blue-500/20 bg-[#0B1424] p-6 text-center shadow-2xl shadow-black/50"
               style={{
                 animation: "transactionModalIn 200ms ease-out both",
               }}
@@ -1258,7 +1259,7 @@ export default function StudentTransactionsPage() {
         {action && transactionStep === "verification" && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5">
             <div
-              className="w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#0B1220] p-6 text-center shadow-2xl shadow-black/50"
+              className="w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#0B1424] p-6 text-center shadow-2xl shadow-black/50"
               style={{
                 animation: "transactionModalIn 200ms ease-out both",
               }}
@@ -1291,7 +1292,7 @@ export default function StudentTransactionsPage() {
 
               <button
                 onClick={cancelPasswordVerification}
-                className="mt-5 w-full rounded-xl border border-white/[0.08] bg-[#080D18] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white"
+                className="mt-5 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white"
               >
                 Cancel verification
               </button>

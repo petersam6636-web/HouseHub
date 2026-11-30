@@ -35,7 +35,7 @@ function getNextEligibleDate(
   jobType: JobType
 ) {
   return jobType === "daily"
-    ? project.daily_next_ran_at ?? project.daily_time
+    ? project.daily_next_ran_at ?? null
     : project.part_time_next_run_at;
 }
 
@@ -477,7 +477,9 @@ export default function JobSchedulingModal({
                         selectedJobType === "daily"
                           ? "daily_next_ran_at"
                           : "part_time_next_run_at"
-                      } timestamp column in Supabase to enable the 3-day cooldown.`
+                      } timestamp column in Supabase to enable the ${
+                        selectedJobType === "daily" ? "60-day" : "3-day"
+                      } cooldown.`
                     : nextEligibleAt
                       ? `${allStudentsAssigned ? "All students are assigned. " : ""}Next schedule: ${formatDate(nextEligibleAt)}`
                       : allStudentsAssigned
