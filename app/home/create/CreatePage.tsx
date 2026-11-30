@@ -821,7 +821,7 @@ export default function CreateProject() {
                     <button
                       type="button"
                       onClick={previousStep}
-                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.08] px-3 text-[11px] font-medium text-slate-400 transition hover:border-white/[0.15] hover:text-white sm:px-4"
+                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
                     >
                       <ArrowLeft size={13} />
                       Back

@@ -17,7 +17,6 @@ import {
   LoaderCircle,
   LockKeyhole,
   MapPin,
-  ShieldCheck,
   Upload,
   UserRound,
   Users,
@@ -272,20 +271,6 @@ function StudentIllustration() {
         </div>
       </div>
 
-      <div className="absolute -bottom-4 -left-3 flex items-center gap-3 rounded-2xl border border-blue-400/15 bg-[#101827]/95 px-4 py-3 shadow-[0_12px_35px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:-left-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15">
-          <ShieldCheck size={17} className="text-blue-300" />
-        </div>
-
-        <div>
-          <div className="text-[10px] font-semibold text-slate-200">
-            Student registration
-          </div>
-          <div className="mt-1 text-[9px] text-slate-500">
-            Complete student profile
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -1174,8 +1159,9 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
           <button
             type="button"
             onClick={() => router.back()}
-            className="mt-4 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
           >
+            <ArrowLeft size={15} />
             Go back
           </button>
         </div>
@@ -1196,7 +1182,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
       <div className="mx-auto w-full max-w-[1200px]">
         <Link
           href="/home/students"
-          className="mb-4 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+          className="mb-4 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
         >
           <ArrowLeft size={15} />
           Back to students
@@ -1310,7 +1296,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                         type="button"
                         onClick={previousStep}
                         disabled={isSubmitting}
-                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.08] px-3 text-[11px] font-medium text-slate-400 transition hover:border-white/[0.15] hover:text-white disabled:opacity-40 sm:px-4"
+                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <ArrowLeft size={13} />
                         Back
