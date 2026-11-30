@@ -389,7 +389,7 @@ export default function StudentsPage() {
           <Link
             href={registerHref}
             aria-label="Add student"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(37,99,235,0.2)] transition hover:bg-blue-500 sm:px-4"
+            className="inline-flex h-10 w-full min-w-[8rem] max-w-[9rem] shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(37,99,235,0.2)] transition hover:bg-blue-500 sm:w-auto sm:min-w-0 sm:max-w-none sm:px-4"
           >
             <UserPlus size={15} />
             <span className="hidden sm:inline">Add student</span>

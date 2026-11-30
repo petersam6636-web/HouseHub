@@ -8,7 +8,6 @@ export type StudentMessage = {
   student_id: string;
 
   sender_name: string;
-  sender_role: StudentMessageRole;
 
   message: string;
 
@@ -126,7 +125,7 @@ export type Product = {
   id: string;
   student_id: string;
 
-  product_info: string;
+  name: string;
   price: number;
   quantity: number;
 
@@ -218,6 +217,7 @@ export type ProjectWithRelations = {
   daily_next_ran_at?: string | null;
   start_date: string | null;
   link: string | null;
+  password: string | null;
   academic_year: string;
 
   user_id: string;

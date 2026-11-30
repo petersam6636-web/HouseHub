@@ -290,7 +290,8 @@ function MetricDetailsModal({
   const unreadMessages = student.messages.filter(
     (message) =>
       !message.is_read &&
-      message.sender_role === "house_master",
+      message.sender_name.trim().toLocaleLowerCase() ===
+        student.full_name.trim().toLocaleLowerCase(),
   );
 
   const totalFees = student.fees.reduce(
@@ -564,7 +565,8 @@ export default function StudentDashboardOverview({
   const unreadMessages = messages.filter(
     (message) =>
       !message.is_read &&
-      message.sender_role === "house_master",
+      message.sender_name.trim().toLocaleLowerCase() ===
+        student.full_name.trim().toLocaleLowerCase(),
   );
 
   const totalFees = fees.reduce(
@@ -626,7 +628,7 @@ export default function StudentDashboardOverview({
     const productItems: ActivityItem[] = products.map((product) => ({
       id: `product-${product.id}`,
       title: "Product recorded",
-      description: product.product_info,
+      description: product.name,
       date: product.created_at,
       amount:
         Number(product.price || 0) *

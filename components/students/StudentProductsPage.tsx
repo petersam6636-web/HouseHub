@@ -11,6 +11,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -44,14 +45,12 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
 
 type ProductDraft = {
   name: string;
-  details: string;
   price: string;
   quantity: string;
 };
 
 const EMPTY_DRAFT: ProductDraft = {
   name: "",
-  details: "",
   price: "",
   quantity: "1",
 };
@@ -74,15 +73,6 @@ function formatDate(value: string) {
     month: "short",
     year: "numeric",
   });
-}
-
-function getProductNameAndDetails(productInfo: string) {
-  const [name, ...details] = productInfo.split(/\r?\n/);
-
-  return {
-    name: name.trim() || "Product",
-    details: details.join("\n").trim(),
-  };
 }
 
 function getInitials(name: string) {
@@ -348,8 +338,8 @@ function StudentProductsContent() {
     const price = Number(draft.price);
     const quantity = Number(draft.quantity);
 
-    if (!draft.name.trim() || !draft.details.trim()) {
-      setFormError("Enter the product name and identifying details.");
+    if (!draft.name.trim()) {
+      setFormError("Enter the product name.");
       return;
     }
 
@@ -414,12 +404,11 @@ function StudentProductsContent() {
         .from(PRODUCT_IMAGE_BUCKET)
         .getPublicUrl(imagePath);
 
-      const productInfo = `${draft.name.trim()}\n${draft.details.trim()}`;
       const { data, error: insertError } = await supabase
         .from("products")
         .insert({
           student_id: student.id,
-          product_info: productInfo,
+          name: draft.name.trim(),
           price: Number(draft.price),
           quantity: Number(draft.quantity),
           product_image: imageData.publicUrl,
@@ -616,29 +605,31 @@ function StudentProductsContent() {
           </div>
         )}
 
-        {isFormMounted && (
-          <div
-            aria-hidden={!isFormOpen}
-            className={`fixed inset-0 z-[80] flex items-center justify-center bg-[#030712]/75 p-3 backdrop-blur-md transition-opacity duration-200 sm:p-5 ${
-              isFormOpen
-                ? "opacity-100"
-                : "pointer-events-none opacity-0"
-            }`}
-            onClick={() => {
-              if (!isSaving) closeForm();
-            }}
-          >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-form-title"
-            onClick={(event) => event.stopPropagation()}
-            className={`max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-blue-400/[0.14] bg-[#0b1424] p-4 shadow-[0_28px_100px_rgba(0,0,0,0.6)] transition-all duration-200 ease-out sm:max-h-[calc(100dvh-2.5rem)] sm:p-6 ${
-              isFormOpen
-                ? "translate-y-0 scale-100 opacity-100"
-                : "translate-y-3 scale-[0.98] opacity-0"
-            }`}
-          >
+        {isFormMounted &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              aria-hidden={!isFormOpen}
+              className={`fixed inset-0 z-[1000] flex items-center justify-center bg-[#030712]/75 p-3 backdrop-blur-md transition-opacity duration-200 sm:p-5 ${
+                isFormOpen
+                  ? "opacity-100"
+                  : "pointer-events-none opacity-0"
+              }`}
+              onClick={() => {
+                if (!isSaving) closeForm();
+              }}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="product-form-title"
+                onClick={(event) => event.stopPropagation()}
+                className={`max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-blue-400/[0.14] bg-[#0b1424] p-4 shadow-[0_28px_100px_rgba(0,0,0,0.6)] transition-all duration-200 ease-out sm:max-h-[calc(100dvh-2.5rem)] sm:p-6 ${
+                  isFormOpen
+                    ? "translate-y-0 scale-100 opacity-100"
+                    : "translate-y-3 scale-[0.98] opacity-0"
+                }`}
+              >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
@@ -654,7 +645,7 @@ function StudentProductsContent() {
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   {formStep === 1
-                    ? "Enter the item, its identifying details, price, and quantity."
+                    ? "Enter the product name, price, and quantity."
                     : "Choose a clear photo of the purchased item."}
                 </p>
               </div>
@@ -682,7 +673,7 @@ function StudentProductsContent() {
 
             <form onSubmit={handleSubmit} className="mt-5">
               {formStep === 1 ? (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="space-y-2 text-xs font-medium text-slate-300">
                     Product name
                     <input
@@ -717,24 +708,6 @@ function StudentProductsContent() {
                       }
                       placeholder="0.00"
                       className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
-                    />
-                  </label>
-
-                  <label className="space-y-2 text-xs font-medium text-slate-300">
-                    Identifying details
-                    <textarea
-                      required
-                      maxLength={1000}
-                      rows={3}
-                      value={draft.details}
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          details: event.target.value,
-                        }))
-                      }
-                      placeholder="Add size, colour, brand, or any detail that helps verify the item."
-                      className="w-full resize-y rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
                     />
                   </label>
 
@@ -865,9 +838,10 @@ function StudentProductsContent() {
                 </button>
               </div>
             </form>
-          </section>
-          </div>
-        )}
+              </section>
+            </div>,
+            document.body
+          )}
 
         <section className="space-y-4">
           <div className="flex items-end justify-between gap-3">
@@ -887,9 +861,6 @@ function StudentProductsContent() {
           {products.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((product) => {
-                const productDetails = getProductNameAndDetails(
-                  product.product_info
-                );
                 const quantity = Number(product.quantity || 0);
                 const unitPrice = Number(product.price || 0);
 
@@ -903,12 +874,12 @@ function StudentProductsContent() {
                         <button
                           type="button"
                           onClick={() => setExpandedProduct(product)}
-                          aria-label={`View larger photo of ${productDetails.name}`}
+                          aria-label={`View larger photo of ${product.name}`}
                           className="group size-full cursor-zoom-in"
                         >
                           <img
                             src={product.product_image}
-                            alt={productDetails.name}
+                            alt={product.name}
                             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                           <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100">
@@ -931,13 +902,8 @@ function StudentProductsContent() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="truncate text-sm font-semibold text-slate-100">
-                            {productDetails.name}
+                            {product.name}
                           </h3>
-                          {productDetails.details && (
-                            <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs leading-5 text-slate-500">
-                              {productDetails.details}
-                            </p>
-                          )}
                         </div>
                         <span className="shrink-0 rounded-lg border border-emerald-400/[0.12] bg-emerald-500/[0.06] px-2 py-1 text-[10px] font-semibold text-emerald-200">
                           {formatCurrency(unitPrice)}
@@ -1003,13 +969,11 @@ function StudentProductsContent() {
           >
             <img
               src={expandedProduct.product_image}
-              alt={
-                getProductNameAndDetails(expandedProduct.product_info).name
-              }
+              alt={expandedProduct.name}
               className="max-h-[78vh] max-w-full rounded-xl object-contain"
             />
             <p className="text-sm font-medium text-white">
-              {getProductNameAndDetails(expandedProduct.product_info).name}
+              {expandedProduct.name}
             </p>
           </div>
         </div>
