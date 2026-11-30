@@ -46,15 +46,13 @@ export default function JobsDashboard({
   const dailyJobs = useMemo(
     () =>
       [...allDailyJobs]
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .slice(0, 10),
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     [allDailyJobs]
   );
   const partTimeJobs = useMemo(
     () =>
       [...allPartTimeJobs]
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .slice(0, 10),
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     [allPartTimeJobs]
   );
   const students = project.students ?? [];
@@ -228,29 +226,29 @@ export default function JobsDashboard({
               </div>
             </header>
 
-          {activeTab === "daily" && (
-            <JobList
-              jobs={dailyJobs}
-              jobType="daily"
-              assignmentCounts={assignmentCounts}
-            />
-          )}
+            {activeTab === "daily" && (
+              <JobList
+                jobs={dailyJobs}
+                jobType="daily"
+                assignmentCounts={assignmentCounts}
+              />
+            )}
 
-          {activeTab === "part-time" && (
-            <JobList
-              jobs={partTimeJobs}
-              jobType="part-time"
-              assignmentCounts={assignmentCounts}
-            />
-          )}
+            {activeTab === "part-time" && (
+              <JobList
+                jobs={partTimeJobs}
+                jobType="part-time"
+                assignmentCounts={assignmentCounts}
+              />
+            )}
 
-          {activeTab === "students" && (
-            <StudentJobAssignmentsPanel
-              students={students}
-              dailyJobs={allDailyJobs}
-              partTimeJobs={allPartTimeJobs}
-            />
-          )}
+            {activeTab === "students" && (
+              <StudentJobAssignmentsPanel
+                students={students}
+                dailyJobs={allDailyJobs}
+                partTimeJobs={allPartTimeJobs}
+              />
+            )}
           </section>
 
           <footer className="mt-10 border-t border-white/[0.05] py-5">
