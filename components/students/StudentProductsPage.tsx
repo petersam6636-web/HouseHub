@@ -107,6 +107,18 @@ function StudentProductsContent() {
   const [expandedProduct, setExpandedProduct] =
     useState<Product | null>(null);
   const modalCloseTimer = useRef<number | null>(null);
+  const imagePreviewUrlRef = useRef<string | null>(null);
+
+  const setSelectedImage = useCallback((file: File | null) => {
+    if (imagePreviewUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewUrlRef.current);
+    }
+
+    const previewUrl = file ? URL.createObjectURL(file) : null;
+    imagePreviewUrlRef.current = previewUrl;
+    setImageFile(file);
+    setImagePreview(previewUrl);
+  }, []);
 
   const cachedProject =
     projects.find((item) => item.id === projectId) ?? null;
@@ -129,10 +141,10 @@ function StudentProductsContent() {
       modalCloseTimer.current = null;
     }, 220);
     setFormError(null);
-    setImageFile(null);
+    setSelectedImage(null);
     setDraft(EMPTY_DRAFT);
     setFormStep(1);
-  }, []);
+  }, [setSelectedImage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -206,16 +218,12 @@ function StudentProductsContent() {
   ]);
 
   useEffect(() => {
-    if (!imageFile) {
-      setImagePreview(null);
-      return;
-    }
-
-    const previewUrl = URL.createObjectURL(imageFile);
-    setImagePreview(previewUrl);
-
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [imageFile]);
+    return () => {
+      if (imagePreviewUrlRef.current) {
+        URL.revokeObjectURL(imagePreviewUrlRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!expandedProduct) return;
@@ -303,18 +311,18 @@ function StudentProductsContent() {
     if (!file) return;
 
     if (!IMAGE_EXTENSIONS[file.type]) {
-      setImageFile(null);
+      setSelectedImage(null);
       setFormError("Choose a JPG, PNG, or WebP image.");
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      setImageFile(null);
+      setSelectedImage(null);
       setFormError("The image must be 10 MB or smaller.");
       return;
     }
 
-    setImageFile(file);
+    setSelectedImage(file);
   }
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -753,7 +761,7 @@ function StudentProductsContent() {
                       onChange={handleImageChange}
                       className="sr-only"
                     />
-                    {imagePreview ? (
+                    {imageFile && imagePreview ? (
                       <div className="flex w-full flex-col items-center gap-3">
                         <img
                           src={imagePreview}
