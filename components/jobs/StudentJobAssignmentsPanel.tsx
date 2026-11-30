@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   BriefcaseBusiness,
   CalendarDays,
   Users,
+  X,
 } from "lucide-react";
 
 import type {
@@ -40,12 +42,25 @@ export default function StudentJobAssignmentsPanel({
   dailyJobs,
   partTimeJobs,
 }: StudentJobAssignmentsPanelProps) {
+  const [expandedStudent, setExpandedStudent] =
+    useState<StudentDetailsWithRelations | null>(null);
   const dailyJobsById = new Map(
     dailyJobs.map((job) => [job.id, job])
   );
   const partTimeJobsById = new Map(
     partTimeJobs.map((job) => [job.id, job])
   );
+
+  useEffect(() => {
+    if (!expandedStudent) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setExpandedStudent(null);
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [expandedStudent]);
 
   if (students.length === 0) {
     return (
@@ -69,10 +84,10 @@ export default function StudentJobAssignmentsPanel({
         <table className="w-full min-w-[820px] border-collapse text-left">
           <thead className="bg-white/[0.03]">
             <tr className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <th className="px-4 py-3">Photo</th>
               <th className="px-4 py-3">Student</th>
               <th className="px-4 py-3">Job</th>
               <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Level · semester</th>
               <th className="px-4 py-3">Assigned</th>
               <th className="px-4 py-3">Schedule</th>
             </tr>
@@ -91,8 +106,6 @@ export default function StudentJobAssignmentsPanel({
                       id: `daily-${assignment.id}`,
                       name: job?.job_name ?? "Daily job",
                       type: "Daily" as const,
-                      level: assignment.level,
-                      semester: assignment.semester,
                       assignedAt: assignment.created_at,
                       schedule: formatTime(
                         job?.start_time ?? null,
@@ -117,8 +130,6 @@ export default function StudentJobAssignmentsPanel({
                       id: `part-time-${assignment.id}`,
                       name: job?.job_name ?? "Part-time job",
                       type: "Part-time" as const,
-                      level: assignment.level,
-                      semester: assignment.semester,
                       assignedAt: assignment.created_at,
                       schedule: job?.job_day
                         ? `${job.job_day} · ${time}`
@@ -141,6 +152,33 @@ export default function StudentJobAssignmentsPanel({
                   </p>
                 </td>
               );
+              const renderPhotoCell = () => (
+                <td className="w-16 px-4 py-3">
+                  {student.profile_image ? (
+                    <button
+                      type="button"
+                      onClick={() => setExpandedStudent(student)}
+                      aria-label={`View ${student.full_name || "student"} photo`}
+                      className="group flex size-10 items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#080e18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                    >
+                      <img
+                        src={student.profile_image}
+                        alt={student.full_name || "Student"}
+                        className="size-full object-cover transition-transform duration-200 group-hover:scale-110"
+                      />
+                    </button>
+                  ) : (
+                    <div className="flex size-10 items-center justify-center rounded-xl border border-indigo-400/[0.12] bg-indigo-500/[0.08] text-xs font-semibold text-indigo-300">
+                      {(student.full_name || "?")
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part.charAt(0).toUpperCase())
+                        .join("")}
+                    </div>
+                  )}
+                </td>
+              );
 
               if (assignments.length === 0) {
                 return (
@@ -148,8 +186,9 @@ export default function StudentJobAssignmentsPanel({
                     key={`${student.id}-empty`}
                     className="border-t border-white/[0.06] text-xs text-slate-500"
                   >
+                    {renderPhotoCell()}
                     {renderStudentCell()}
-                    <td className="px-4 py-3" colSpan={5}>
+                    <td className="px-4 py-3" colSpan={4}>
                       No job assignments yet
                     </td>
                   </tr>
@@ -161,6 +200,7 @@ export default function StudentJobAssignmentsPanel({
                   key={`${student.id}-${assignment.id}`}
                   className="border-t border-white/[0.06] transition-colors hover:bg-white/[0.02]"
                 >
+                  {renderPhotoCell()}
                   {renderStudentCell()}
                   <td className="max-w-56 px-4 py-3">
                     <span
@@ -185,9 +225,6 @@ export default function StudentJobAssignmentsPanel({
                       )}
                       {assignment.type}
                     </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-400">
-                    {assignment.level} · {assignment.semester}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
                     {formatDate(assignment.assignedAt)}
@@ -292,6 +329,40 @@ export default function StudentJobAssignmentsPanel({
           );
         })}
       </div>
+
+      {expandedStudent?.profile_image && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${expandedStudent.full_name || "Student"} photo`}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setExpandedStudent(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setExpandedStudent(null)}
+            aria-label="Close student photo"
+            className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-xl border border-white/15 bg-black/40 text-white transition hover:bg-black/70"
+          >
+            <X size={18} />
+          </button>
+          <div
+            className="flex max-h-[90vh] max-w-3xl flex-col items-center gap-3"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={expandedStudent.profile_image}
+              alt={expandedStudent.full_name || "Student"}
+              className="max-h-[78vh] max-w-full rounded-xl object-contain"
+            />
+            <p className="text-sm font-medium text-white">
+              {expandedStudent.full_name || "Student"}
+              {expandedStudent.index_number &&
+                ` · ${expandedStudent.index_number}`}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

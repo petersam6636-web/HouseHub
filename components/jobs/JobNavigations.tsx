@@ -89,54 +89,56 @@ export default function JobNavigations({
   onCreate,
 }: JobNavigationsProps) {
   return (
-    <nav
-      aria-label="Jobs dashboard navigation"
-      className="mx-auto mt-6 grid w-full max-w-xl grid-cols-4 gap-3"
-    >
-      {navigationItems.map((item) => {
-        const Icon = item.icon;
-        const active = activeTab === item.id;
+    <div className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-white/[0.07] bg-white/[0.03] p-2">
+      <nav
+        aria-label="Jobs dashboard navigation"
+        className="grid w-full grid-cols-4 gap-1 sm:gap-2"
+      >
+        {navigationItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
 
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() =>
-              item.id === "schedule"
-                ? onSchedule()
-                : onCreate(item.id)
-            }
-            aria-pressed={active}
-            className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${
-              active ? "text-blue-300" : "text-slate-400"
-            }`}
-          >
-            <span
-              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]} ${
-                active ? "ring-2 ring-inset ring-blue-400/50" : ""
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() =>
+                item.id === "schedule"
+                  ? onSchedule()
+                  : onCreate(item.id)
+              }
+              aria-pressed={active}
+              className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                active ? "text-blue-300" : "text-slate-400"
               }`}
             >
-              <Icon size={20} />
-            </span>
+              <span
+                className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]} ${
+                  active ? "ring-2 ring-inset ring-blue-400/50" : ""
+                }`}
+              >
+                <Icon size={20} />
+              </span>
 
-            <span
-              className={`text-[10px] font-medium ${
-                active
-                  ? "text-blue-300"
-                  : `text-slate-400 ${item.inactiveLabelClass}`
-              }`}
-            >
-              {item.label}
-            </span>
-          </button>
-        );
-      })}
+              <span
+                className={`text-[10px] font-medium ${
+                  active
+                    ? "text-blue-300"
+                    : `text-slate-400 ${item.inactiveLabelClass}`
+                }`}
+              >
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
 
-      <JobFilterMenu
-        activeFilter={activeFilter}
-        options={filterOptions}
-        onChange={onFilterChange}
-      />
-    </nav>
+        <JobFilterMenu
+          activeFilter={activeFilter}
+          options={filterOptions}
+          onChange={onFilterChange}
+        />
+      </nav>
+    </div>
   );
 }

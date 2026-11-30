@@ -2,10 +2,13 @@
 
 import {
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
+  type DragEvent,
   type FormEvent,
 } from "react";
 import Link from "next/link";
@@ -103,15 +106,18 @@ function StudentProductsContent() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isFormMounted, setIsFormMounted] = useState(false);
   const [formStep, setFormStep] = useState<1 | 2>(1);
   const [draft, setDraft] = useState<ProductDraft>(EMPTY_DRAFT);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [expandedProduct, setExpandedProduct] =
     useState<Product | null>(null);
+  const modalCloseTimer = useRef<number | null>(null);
 
   const cachedProject =
     projects.find((item) => item.id === projectId) ?? null;
@@ -123,6 +129,21 @@ function StudentProductsContent() {
         : null;
   const student =
     project?.students.find((item) => item.id === studentId) ?? null;
+
+  const closeForm = useCallback(() => {
+    setIsFormOpen(false);
+    if (modalCloseTimer.current !== null) {
+      window.clearTimeout(modalCloseTimer.current);
+    }
+    modalCloseTimer.current = window.setTimeout(() => {
+      setIsFormMounted(false);
+      modalCloseTimer.current = null;
+    }, 220);
+    setFormError(null);
+    setImageFile(null);
+    setDraft(EMPTY_DRAFT);
+    setFormStep(1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,6 +239,32 @@ function StudentProductsContent() {
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [expandedProduct]);
 
+  useEffect(() => {
+    if (!isFormOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !isSaving) closeForm();
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [closeForm, isFormOpen, isSaving]);
+
+  useEffect(
+    () => () => {
+      if (modalCloseTimer.current !== null) {
+        window.clearTimeout(modalCloseTimer.current);
+      }
+    },
+    []
+  );
+
   const products = useMemo(
     () =>
       [...(student?.products ?? [])].sort(
@@ -241,25 +288,21 @@ function StudentProductsContent() {
       : "/home/students";
 
   function openForm() {
+    if (modalCloseTimer.current !== null) {
+      window.clearTimeout(modalCloseTimer.current);
+      modalCloseTimer.current = null;
+    }
+
     setDraft(EMPTY_DRAFT);
     setImageFile(null);
     setFormStep(1);
     setFormError(null);
     setSavedMessage(null);
-    setIsFormOpen(true);
+    setIsFormMounted(true);
+    window.requestAnimationFrame(() => setIsFormOpen(true));
   }
 
-  function closeForm() {
-    setIsFormOpen(false);
-    setFormError(null);
-    setImageFile(null);
-    setDraft(EMPTY_DRAFT);
-    setFormStep(1);
-  }
-
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  function validateImageFile(file: File | null) {
     setFormError(null);
 
     if (!file) return;
@@ -277,6 +320,28 @@ function StudentProductsContent() {
     }
 
     setImageFile(file);
+  }
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    validateImageFile(file);
+  }
+
+  function handleImageDragOver(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDraggingImage(true);
+  }
+
+  function handleImageDragLeave(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDraggingImage(false);
+  }
+
+  function handleImageDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDraggingImage(false);
+    validateImageFile(event.dataTransfer.files[0] ?? null);
   }
 
   function continueToImageStep() {
@@ -501,16 +566,11 @@ function StudentProductsContent() {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-300">
-                  Product records
+              {student.index_number && (
+                <span className="mb-2 inline-flex rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[10px] text-slate-400">
+                  {student.index_number}
                 </span>
-                {student.index_number && (
-                  <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[10px] text-slate-400">
-                    {student.index_number}
-                  </span>
-                )}
-              </div>
+              )}
               <h1 className="break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 {student.full_name}
               </h1>
@@ -556,14 +616,38 @@ function StudentProductsContent() {
           </div>
         )}
 
-        {isFormOpen && (
-          <section className="rounded-[24px] border border-blue-400/[0.12] bg-[#0b1424] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.15)] sm:p-6">
+        {isFormMounted && (
+          <div
+            aria-hidden={!isFormOpen}
+            className={`fixed inset-0 z-[80] flex items-center justify-center bg-[#030712]/75 p-3 backdrop-blur-md transition-opacity duration-200 sm:p-5 ${
+              isFormOpen
+                ? "opacity-100"
+                : "pointer-events-none opacity-0"
+            }`}
+            onClick={() => {
+              if (!isSaving) closeForm();
+            }}
+          >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-form-title"
+            onClick={(event) => event.stopPropagation()}
+            className={`max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-blue-400/[0.14] bg-[#0b1424] p-4 shadow-[0_28px_100px_rgba(0,0,0,0.6)] transition-all duration-200 ease-out sm:max-h-[calc(100dvh-2.5rem)] sm:p-6 ${
+              isFormOpen
+                ? "translate-y-0 scale-100 opacity-100"
+                : "translate-y-3 scale-[0.98] opacity-0"
+            }`}
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
                   New product · Step {formStep} of 2
                 </p>
-                <h2 className="mt-2 text-lg font-semibold text-white">
+                <h2
+                  id="product-form-title"
+                  className="mt-2 text-lg font-semibold text-white"
+                >
                   {formStep === 1
                     ? "Product details"
                     : "Add a verification photo"}
@@ -674,7 +758,17 @@ function StudentProductsContent() {
                 </div>
               ) : (
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)]">
-                  <label className="group flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-blue-400/25 bg-blue-500/[0.035] p-6 text-center transition hover:border-blue-400/50 hover:bg-blue-500/[0.06]">
+                  <label
+                    onDragEnter={handleImageDragOver}
+                    onDragOver={handleImageDragOver}
+                    onDragLeave={handleImageDragLeave}
+                    onDrop={handleImageDrop}
+                    className={`group flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center transition ${
+                      isDraggingImage
+                        ? "border-blue-300/70 bg-blue-500/[0.12]"
+                        : "border-blue-400/25 bg-blue-500/[0.035] hover:border-blue-400/50 hover:bg-blue-500/[0.06]"
+                    }`}
+                  >
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -685,7 +779,11 @@ function StudentProductsContent() {
                       <ImagePlus size={20} />
                     </div>
                     <span className="mt-4 text-sm font-semibold text-slate-200">
-                      {imageFile ? "Choose a different photo" : "Upload item photo"}
+                      {isDraggingImage
+                        ? "Drop the photo to upload"
+                        : imageFile
+                          ? "Choose a different photo"
+                          : "Upload or drop item photo"}
                     </span>
                     <span className="mt-2 text-xs text-slate-500">
                       JPG, PNG, or WebP · up to 10 MB
@@ -768,6 +866,7 @@ function StudentProductsContent() {
               </div>
             </form>
           </section>
+          </div>
         )}
 
         <section className="space-y-4">
