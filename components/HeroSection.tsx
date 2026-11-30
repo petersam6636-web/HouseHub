@@ -76,7 +76,7 @@ export default function HeroSection() {
               </AuthEntryButton>
 
               <a
-                href="#how-it-works"
+                href="#features"
                 className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-5 py-2.5 text-xs font-semibold text-slate-300 transition-all duration-300 hover:border-blue-400/20 hover:bg-blue-500/[0.06] hover:text-white sm:w-auto"
               >
                 How it works

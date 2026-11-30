@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import ContextFile from "@/lib/ContextFile";
+import ScrollSmooy from "@/lib/ScrollSmooy";
 
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geist.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <ScrollSmooy />
         <ContextFile>{children}</ContextFile>
       </body>
     </html>

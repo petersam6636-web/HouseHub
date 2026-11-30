@@ -10,7 +10,7 @@ import {useGSAP} from '@gsap/react';
 import { supabase } from "@/lib/supabase-client";
 
 type AuthMode = "signin" | "signup";
-type PendingAction = "google" | "email" | null;
+type PendingAction = "email" | null;
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -27,26 +27,6 @@ export default function RegisterPage() {
   const setError = (message: string) => {
     setFeedbackType("error");
     setFeedback(message);
-  };
-
-  const handleGoogleSignIn = async () => {
-    setPendingAction("google");
-    setFeedback("");
-
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: new URL("/home/project", window.location.origin).toString(),
-        },
-      });
-
-      if (error) setError(error.message);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to start Google sign in.");
-    } finally {
-      setPendingAction(null);
-    }
   };
 
   const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -140,42 +120,9 @@ export default function RegisterPage() {
           </p>
         </header>
 
-        <button
-          className="google-button"
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={isPending}
-          aria-busy={pendingAction === "google"}
-        >
-          <svg aria-hidden="true" viewBox="0 0 20 20" className="google-icon">
-            <path
-              fill="#4285F4"
-              d="M19.6 10.23c0-.68-.06-1.36-.18-2H10v3.79h5.39a4.62 4.62 0 0 1-2 3.03v2.47h3.23c1.9-1.75 2.98-4.33 2.98-7.29Z"
-            />
-            <path
-              fill="#34A853"
-              d="M10 20c2.7 0 4.97-.9 6.62-2.48l-3.23-2.47c-.9.6-2.05.96-3.39.96-2.6 0-4.8-1.76-5.59-4.13H1.08v2.55A10 10 0 0 0 10 20Z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M4.41 11.88a6.02 6.02 0 0 1 0-3.76V5.57H1.08a10 10 0 0 0 0 8.86l3.33-2.55Z"
-            />
-            <path
-              fill="#EA4335"
-              d="M10 3.99c1.47 0 2.79.5 3.82 1.5l2.86-2.86C14.96.99 12.7 0 10 0a10 10 0 0 0-8.92 5.57l3.33 2.55C5.2 5.75 7.4 3.99 10 3.99Z"
-            />
-          </svg>
-          {pendingAction === "google" ? "Opening Google sign-in..." : "Sign in with Google"}
-        </button>
-        {pendingAction === "google" && (
-          <p className="google-feedback" role="status" aria-live="polite">
-            Redirecting to Google to complete sign-in...
-          </p>
-        )}
-
         <div className="form-separator" aria-hidden="true">
           <span />
-          <p>OR CONTINUE WITH EMAIL</p>
+          <p>CONTINUE WITH EMAIL</p>
           <span />
         </div>
 
