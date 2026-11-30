@@ -3,7 +3,20 @@ import { supabase } from "@/lib/supabase-client";
 export { getErrorMessage } from "@/lib/errorMessage";
 
 const projectRelations = `
-  *,
+  id,
+  title,
+  school_name,
+  location,
+  logo_image,
+  daily_time,
+  part_time,
+  part_time_next_run_at,
+  daily_next_ran_at,
+  start_date,
+  link,
+  academic_year,
+  user_id,
+  created_at,
   students:student_details(
     *,
     amounts(*),

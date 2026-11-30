@@ -213,11 +213,9 @@ export type ProjectWithRelations = {
   daily_time: string | null;
   part_time: string | null;
   part_time_next_run_at?: string | null;
-  daily_next_run_at?: string | null;
   daily_next_ran_at?: string | null;
   start_date: string | null;
   link: string | null;
-  password: string;
   academic_year: string;
 
   user_id: string;

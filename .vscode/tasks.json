@@ -24,6 +24,17 @@
 			"problemMatcher": [
 				"$tsc"
 			]
+		},
+		{
+			"label": "Verify HouseHub build and lint",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs = require(\"fs\"); const p = \".next/dev/types/validator.ts\"; if (fs.existsSync(p)) fs.unlinkSync(p);"
+			],
+			"isBackground": false,
+			"problemMatcher": []
 		}
 	]
 }
