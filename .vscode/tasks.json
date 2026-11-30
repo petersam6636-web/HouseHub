@@ -24,17 +24,6 @@
 			"problemMatcher": [
 				"$tsc"
 			]
-		},
-		{
-			"label": "Verify HouseHub build and lint",
-			"type": "shell",
-			"command": "cmd",
-			"args": [
-				"/c",
-				"del .next\\dev\\types\\validator.ts"
-			],
-			"isBackground": false,
-			"problemMatcher": []
 		}
 	]
 }

@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  MessageCircle,
+  FileText,
   MoreVertical,
   RefreshCw,
   Send,
@@ -95,7 +95,7 @@ function StudentChatContent() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleteMenuOpen, setIsDeleteMenuOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const conversationEndRef = useRef<HTMLDivElement>(null);
+  const notesEndRef = useRef<HTMLDivElement>(null);
 
   const cachedProject =
     projects.find((item) => item.id === projectId) ?? null;
@@ -107,6 +107,9 @@ function StudentChatContent() {
         : null;
   const student =
     project?.students.find((item) => item.id === studentId) ?? null;
+  const canManageNotes = Boolean(
+    project && authenticatedId && project.user_id === authenticatedId
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -119,7 +122,7 @@ function StudentChatContent() {
       }
 
       if (!authenticatedId) {
-        setLoadError("Sign in to open this conversation.");
+        setLoadError("Sign in to view student notes.");
         setIsLoading(false);
         return;
       }
@@ -152,11 +155,11 @@ function StudentChatContent() {
           result,
         ]);
       } catch (error) {
-        console.error("Unable to load the student conversation.", error);
+        console.error("Unable to load student notes.", error);
 
         if (!cancelled) {
           setLoadError(
-            getErrorMessage(error, "Unable to load this conversation.")
+            getErrorMessage(error, "Unable to load student notes.")
           );
         }
       } finally {
@@ -203,7 +206,7 @@ function StudentChatContent() {
   }, []);
 
   useEffect(() => {
-    conversationEndRef.current?.scrollIntoView({
+    notesEndRef.current?.scrollIntoView({
       behavior: "smooth",
       block: "end",
     });
@@ -264,8 +267,13 @@ function StudentChatContent() {
     event.preventDefault();
     const message = draftMessage.trim();
 
+    if (!canManageNotes) {
+      setSendError("Only the housemaster can post notes.");
+      return;
+    }
+
     if (!message) {
-      setSendError("Write a message before sending.");
+      setSendError("Write a note before posting.");
       return;
     }
     if (!student) {
@@ -283,7 +291,7 @@ function StudentChatContent() {
       } = await supabase.auth.getUser();
 
       if (userFetchError) throw userFetchError;
-      if (!user) throw new Error("Sign in again before sending a message.");
+      if (!user) throw new Error("Sign in again before posting a note.");
 
       const currentSenderName = getUserDisplayName(user);
       const { data, error } = await supabase
@@ -298,7 +306,7 @@ function StudentChatContent() {
         .single();
 
       if (error) throw error;
-      if (!data) throw new Error("The message could not be sent.");
+      if (!data) throw new Error("The note could not be posted.");
 
       const savedMessage = data as StudentMessage;
       setSenderName(currentSenderName);
@@ -327,9 +335,9 @@ function StudentChatContent() {
       setIsComposerOpen(false);
       setSendError(null);
     } catch (error) {
-      console.error("Unable to send the student message.", error);
+      console.error("Unable to post the student note.", error);
       setSendError(
-        getErrorMessage(error, "Unable to send the message. Please try again.")
+        getErrorMessage(error, "Unable to post the note. Please try again.")
       );
     } finally {
       setIsSending(false);
@@ -337,7 +345,7 @@ function StudentChatContent() {
   }
 
   async function handleDeleteMessages() {
-    if (!student || !deleteTarget || isDeleting) return;
+    if (!canManageNotes || !student || !deleteTarget || isDeleting) return;
 
     setIsDeleting(true);
     setDeleteError(null);
@@ -382,9 +390,9 @@ function StudentChatContent() {
       setDeleteTarget(null);
       setIsDeleteMenuOpen(false);
     } catch (error) {
-      console.error("Unable to delete student messages.", error);
+      console.error("Unable to delete student notes.", error);
       setDeleteError(
-        getErrorMessage(error, "Unable to delete the selected message.")
+        getErrorMessage(error, "Unable to delete the selected note.")
       );
     } finally {
       setIsDeleting(false);
@@ -396,7 +404,7 @@ function StudentChatContent() {
       <>
         <Header />
         <main className="flex min-h-[60vh] items-center justify-center bg-[#060d18] px-4 text-sm text-slate-400">
-          Loading conversation...
+          Loading student notes...
         </main>
       </>
     );
@@ -415,9 +423,9 @@ function StudentChatContent() {
             Back
           </Link>
           <section className="mt-6 rounded-[28px] border border-white/[0.07] bg-[#0b1424] p-6 text-center sm:p-8">
-            <MessageCircle className="mx-auto mb-4 text-blue-400" size={30} />
+            <FileText className="mx-auto mb-4 text-slate-300" size={30} />
             <h1 className="text-lg font-semibold text-white">
-              {loadError ? "Unable to open chat" : "Chat unavailable"}
+              {loadError ? "Unable to load notes" : "Notes unavailable"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-400">
               {loadError ??
@@ -470,44 +478,46 @@ function StudentChatContent() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-300">
-                Student chat
+                Student notes
               </p>
               <h1 className="mt-1 truncate text-base font-semibold text-white sm:text-lg">
                 {student.full_name}
               </h1>
               <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
                 <span className="size-1.5 rounded-full bg-emerald-400" />
-                Conversation history
+                Housemaster updates
               </p>
             </div>
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                aria-label="Message actions"
-                aria-expanded={isDeleteMenuOpen}
-                disabled={messages.length === 0}
-                onClick={() => setIsDeleteMenuOpen((open) => !open)}
-                className="flex size-10 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:bg-white/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <MoreVertical size={18} />
-              </button>
-              {isDeleteMenuOpen && messages.length > 0 && (
-                <div className="absolute right-0 top-12 z-30 w-44 rounded-xl border border-white/[0.09] bg-[#0b1729] p-1.5 shadow-[0_16px_50px_rgba(0,0,0,0.5)]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeleteError(null);
-                      setDeleteTarget({ type: "all" });
-                      setIsDeleteMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-300 transition hover:bg-rose-500/[0.10]"
-                  >
-                    <Trash2 size={14} />
-                    Delete all messages
-                  </button>
-                </div>
-              )}
-            </div>
+            {canManageNotes && (
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-label="Note actions"
+                  aria-expanded={isDeleteMenuOpen}
+                  disabled={messages.length === 0}
+                  onClick={() => setIsDeleteMenuOpen((open) => !open)}
+                  className="flex size-10 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:bg-white/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <MoreVertical size={18} />
+                </button>
+                {isDeleteMenuOpen && messages.length > 0 && (
+                  <div className="absolute right-0 top-12 z-30 w-44 rounded-xl border border-white/[0.09] bg-[#0b1729] p-1.5 shadow-[0_16px_50px_rgba(0,0,0,0.5)]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget({ type: "all" });
+                        setIsDeleteMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-300 transition hover:bg-rose-500/[0.10]"
+                    >
+                      <Trash2 size={14} />
+                      Delete all notes
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
@@ -524,114 +534,103 @@ function StudentChatContent() {
           <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#0b1424] px-4 py-3 sm:px-5">
             <div>
               <h2 className="text-xs font-semibold text-slate-200">
-                Messages
+                Notes
               </h2>
               <p className="mt-1 text-[10px] text-slate-500">
-                {messages.length} {messages.length === 1 ? "message" : "messages"}
+                {messages.length} {messages.length === 1 ? "note" : "notes"}
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-500">
               <Users size={12} />
-              {senderName}
+              Housemaster notes
             </span>
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-3 sm:space-y-4 sm:p-5">
             {messages.length > 0 ? (
-              messages.map((message) => {
-                const isOutgoing =
-                  message.sender_name.trim().toLocaleLowerCase() ===
-                  senderName.trim().toLocaleLowerCase();
-
-                return (
-                  <div
-                    key={message.id}
-                    className={`group flex ${
-                      isOutgoing ? "justify-end" : "justify-start"
-                    }`}
-                  >
-                    <article
-                      className={`relative max-w-[88%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[76%] ${
-                        isOutgoing
-                          ? "rounded-br-md border border-blue-400/20 bg-gradient-to-br from-blue-600 to-blue-700 text-white"
-                          : "rounded-bl-md border border-white/[0.07] bg-[#111c2c] text-slate-100"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Delete message from ${message.sender_name}`}
-                        onClick={() => {
-                          setDeleteError(null);
-                          setDeleteTarget({ type: "single", message });
-                        }}
-                        className={`absolute right-2 top-2 flex size-7 items-center justify-center rounded-lg transition ${
-                          isOutgoing
-                            ? "text-blue-100/70 hover:bg-white/10 hover:text-white"
-                            : "text-slate-500 hover:bg-white/[0.08] hover:text-white"
-                        } sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100`}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                      <div className="flex items-center gap-2 pr-7">
-                        <span
-                          className={`truncate text-[10px] font-semibold ${
-                            isOutgoing ? "text-blue-100" : "text-cyan-200"
-                          }`}
-                        >
+              messages.map((message) => (
+                <article
+                  key={message.id}
+                  className="group relative w-full rounded-2xl border border-white/[0.07] bg-[#0b1424] p-4 text-slate-100 shadow-sm sm:p-5"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-[10px] font-semibold text-slate-300">
+                      {getInitials(message.sender_name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-9">
+                        <span className="text-xs font-semibold text-slate-200">
                           {message.sender_name}
+                        </span>
+                        <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[9px] text-slate-400">
+                          Housemaster note
                         </span>
                         <time
                           dateTime={message.created_at}
-                          className={`shrink-0 text-[9px] ${
-                            isOutgoing ? "text-blue-100/70" : "text-slate-500"
-                          }`}
+                          className="ml-auto text-[10px] text-slate-500"
                         >
                           {formatDateTime(message.created_at)}
                         </time>
                       </div>
-                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
                         {message.message}
                       </p>
-                    </article>
+                    </div>
+                    {canManageNotes && (
+                      <button
+                        type="button"
+                        aria-label={`Delete note from ${message.sender_name}`}
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTarget({ type: "single", message });
+                        }}
+                        className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/[0.08] hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
-                );
-              })
+                </article>
+              ))
             ) : (
               <div className="flex min-h-[36vh] flex-col items-center justify-center px-5 text-center">
-                <div className="flex size-14 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-300">
-                  <MessageCircle size={23} />
+                <div className="flex size-14 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300">
+                  <FileText size={23} />
                 </div>
                 <h3 className="mt-4 text-sm font-semibold text-slate-200">
-                  Start a conversation
+                  No notes yet
                 </h3>
                 <p className="mt-2 max-w-xs text-xs leading-5 text-slate-500">
-                  Send a message to {student.full_name} to begin the chat.
+                  Notes about {student.full_name} will appear here.
                 </p>
               </div>
             )}
-            <div ref={conversationEndRef} />
+            <div ref={notesEndRef} />
           </div>
         </section>
       </main>
 
-      <button
-        type="button"
-        onClick={() => {
-          setDraftMessage("");
-          setSendError(null);
-          setIsComposerOpen(true);
-        }}
-        aria-label="Compose a message"
-        className="fixed bottom-5 right-5 z-50 flex size-14 items-center justify-center rounded-full border border-blue-300/20 bg-blue-600 text-white shadow-[0_12px_35px_rgba(37,99,235,0.4)] transition hover:scale-105 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7 sm:size-16"
-      >
-        <MessageCircle size={24} />
-      </button>
+      {canManageNotes && (
+        <button
+          type="button"
+          onClick={() => {
+            setDraftMessage("");
+            setSendError(null);
+            setIsComposerOpen(true);
+          }}
+          aria-label="Add a note"
+          className="fixed bottom-5 right-5 z-50 flex size-14 items-center justify-center rounded-full border border-blue-300/20 bg-blue-600 text-white shadow-[0_12px_35px_rgba(37,99,235,0.4)] transition hover:scale-105 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7 sm:size-16"
+        >
+          <FileText size={24} />
+        </button>
+      )}
 
-      {isComposerOpen &&
+      {canManageNotes &&
+        isComposerOpen &&
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[1000] flex items-center justify-center bg-blue-950/70 p-3 backdrop-blur-md sm:p-5"
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-5"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget && !isSending) {
                 setIsComposerOpen(false);
@@ -641,8 +640,8 @@ function StudentChatContent() {
             <section
               role="dialog"
               aria-modal="true"
-              aria-labelledby="student-chat-compose-title"
-              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[26px] border border-blue-300/15 bg-[#0b1424] shadow-[0_28px_100px_rgba(0,0,0,0.65)]"
+              aria-labelledby="student-note-compose-title"
+              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[26px] border border-white/[0.09] bg-[#0b1424] shadow-[0_28px_100px_rgba(0,0,0,0.65)]"
               style={{ animation: "studentChatModalIn 200ms ease-out both" }}
             >
               <style>{`
@@ -654,20 +653,20 @@ function StudentChatContent() {
               <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-300">
-                    New message
+                    New student note
                   </p>
                   <h2
-                    id="student-chat-compose-title"
+                    id="student-note-compose-title"
                     className="mt-1 text-base font-semibold text-white"
                   >
-                    To {student.full_name}
+                    About {student.full_name}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsComposerOpen(false)}
                   disabled={isSending}
-                  aria-label="Close message composer"
+                  aria-label="Close note editor"
                   className="flex size-9 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:text-white disabled:opacity-50"
                 >
                   <X size={17} />
@@ -678,7 +677,7 @@ function StudentChatContent() {
                   <span className="flex size-7 items-center justify-center rounded-full bg-blue-500/10 text-blue-300">
                     {getInitials(senderName)}
                   </span>
-                  Sending as <span className="font-medium text-slate-300">{senderName}</span>
+                  Posting as <span className="font-medium text-slate-300">{senderName}</span>
                 </div>
                 <textarea
                   ref={textareaRef}
@@ -692,8 +691,8 @@ function StudentChatContent() {
                     event.currentTarget.style.height = "auto";
                     event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`;
                   }}
-                  placeholder="Write a message..."
-                  className="min-h-24 w-full resize-none overflow-hidden rounded-2xl border border-blue-400/[0.12] bg-[#060d18] px-4 py-3.5 text-sm leading-6 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/35 focus:ring-2 focus:ring-blue-500/10"
+                  placeholder="Write a note about this student..."
+                  className="min-h-24 w-full resize-none overflow-hidden rounded-2xl border border-white/[0.08] bg-[#060d18] px-4 py-3.5 text-sm leading-6 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/35 focus:ring-2 focus:ring-blue-500/10"
                 />
                 {sendError && (
                   <p
@@ -717,7 +716,7 @@ function StudentChatContent() {
                     ) : (
                       <Send size={14} />
                     )}
-                    {isSending ? "Sending..." : "Send message"}
+                    {isSending ? "Posting..." : "Post note"}
                   </button>
                 </div>
               </form>
@@ -726,11 +725,12 @@ function StudentChatContent() {
           document.body
         )}
 
-      {deleteTarget &&
+      {canManageNotes &&
+        deleteTarget &&
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[1100] flex items-center justify-center bg-blue-950/70 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget && !isDeleting) {
                 setDeleteTarget(null);
@@ -741,23 +741,30 @@ function StudentChatContent() {
             <section
               role="dialog"
               aria-modal="true"
-              aria-labelledby="delete-message-title"
+              aria-labelledby="delete-note-title"
               className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-[#0b1424] p-5 text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)] sm:p-6"
+              style={{ animation: "studentNoteDeleteIn 200ms ease-out both" }}
             >
+              <style>{`
+                @keyframes studentNoteDeleteIn {
+                  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+                  to { opacity: 1; transform: translateY(0) scale(1); }
+                }
+              `}</style>
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/15 bg-rose-500/[0.09] text-rose-300">
                   <Trash2 size={17} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 id="delete-message-title" className="text-sm font-semibold">
+                  <h2 id="delete-note-title" className="text-sm font-semibold">
                     {deleteTarget.type === "all"
-                      ? "Delete all messages?"
-                      : "Delete this message?"}
+                      ? "Delete all notes?"
+                      : "Delete this note?"}
                   </h2>
                   <p className="mt-2 text-xs leading-5 text-slate-400">
                     {deleteTarget.type === "all"
-                      ? `This permanently removes all ${messages.length} messages in this conversation.`
-                      : "This permanently removes this message from the conversation."}
+                      ? `This permanently removes all ${messages.length} notes for this student.`
+                      : "This permanently removes this note for the student."}
                   </p>
                 </div>
                 <button
@@ -820,7 +827,7 @@ function StudentChatFallback() {
     <>
       <Header />
       <main className="flex min-h-[60vh] items-center justify-center bg-[#060d18] px-4 text-sm text-slate-400">
-        Loading conversation...
+        Loading student notes...
       </main>
     </>
   );

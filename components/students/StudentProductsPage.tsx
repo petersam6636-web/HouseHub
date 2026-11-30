@@ -16,7 +16,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -679,7 +678,7 @@ function StudentProductsContent() {
 
             <form onSubmit={handleSubmit} className="mt-5">
               {formStep === 1 ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-4">
                   <label className="space-y-2 text-xs font-medium text-slate-300">
                     Product name
                     <input
@@ -736,16 +735,16 @@ function StudentProductsContent() {
                   </label>
                 </div>
               ) : (
-                <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)]">
+                <div className="space-y-4">
                   <label
                     onDragEnter={handleImageDragOver}
                     onDragOver={handleImageDragOver}
                     onDragLeave={handleImageDragLeave}
                     onDrop={handleImageDrop}
-                    className={`group flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center transition ${
+                    className={`group flex min-h-64 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed p-4 text-center transition ${
                       isDraggingImage
                         ? "border-blue-300/70 bg-blue-500/[0.12]"
-                        : "border-blue-400/25 bg-blue-500/[0.035] hover:border-blue-400/50 hover:bg-blue-500/[0.06]"
+                        : "border-white/[0.12] bg-[#060d18] hover:border-blue-400/40 hover:bg-[#080f1c]"
                     }`}
                   >
                     <input
@@ -754,37 +753,35 @@ function StudentProductsContent() {
                       onChange={handleImageChange}
                       className="sr-only"
                     />
-                    <div className="flex size-12 items-center justify-center rounded-2xl border border-blue-400/[0.14] bg-blue-500/[0.08] text-blue-300">
-                      <ImagePlus size={20} />
-                    </div>
-                    <span className="mt-4 text-sm font-semibold text-slate-200">
-                      {isDraggingImage
-                        ? "Drop the photo to upload"
-                        : imageFile
-                          ? "Choose a different photo"
-                          : "Upload or drop item photo"}
-                    </span>
-                    <span className="mt-2 text-xs text-slate-500">
-                      JPG, PNG, or WebP · up to 10 MB
-                    </span>
-                  </label>
-
-                  <div className="flex min-h-56 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/[0.07] bg-[#060d18] p-4 text-center">
                     {imagePreview ? (
-                      <img
-                        src={imagePreview}
-                        alt="Product image preview"
-                        className="max-h-64 w-full rounded-xl object-contain"
-                      />
+                      <div className="flex w-full flex-col items-center gap-3">
+                        <img
+                          src={imagePreview}
+                          alt="Selected product"
+                          className="max-h-64 w-full rounded-xl object-contain"
+                        />
+                        <span className="text-xs font-medium text-slate-300">
+                          {isDraggingImage
+                            ? "Drop to replace this photo"
+                            : "Photo selected · click or drop to change"}
+                        </span>
+                      </div>
                     ) : (
-                      <>
-                        <Camera size={24} className="text-slate-600" />
-                        <p className="mt-3 text-xs text-slate-500">
-                          Your photo preview will appear here.
-                        </p>
-                      </>
+                      <div className="flex flex-col items-center">
+                        <div className="flex size-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-400 transition group-hover:text-blue-300">
+                          <ImagePlus size={20} />
+                        </div>
+                        <span className="mt-4 text-sm font-semibold text-slate-200">
+                          {isDraggingImage
+                            ? "Drop the photo to upload"
+                            : "Upload or drop item photo"}
+                        </span>
+                        <span className="mt-2 text-xs text-slate-500">
+                          JPG, PNG, or WebP · up to 10 MB
+                        </span>
+                      </div>
                     )}
-                  </div>
+                  </label>
                 </div>
               )}
 
