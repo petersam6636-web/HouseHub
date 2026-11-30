@@ -217,7 +217,7 @@ export type ProjectWithRelations = {
   daily_next_ran_at?: string | null;
   start_date: string | null;
   link: string | null;
-  password: string | null;
+  password: string;
   academic_year: string;
 
   user_id: string;

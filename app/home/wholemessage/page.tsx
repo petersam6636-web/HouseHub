@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Clock3,
+  LockKeyhole,
   Loader2,
   Trash2,
   Wallet,
@@ -18,7 +19,7 @@ import {
 
 import Header from "@/components/Header";
 import { fetchProjectForUser, getErrorMessage } from "@/lib/projectService";
-import { supabase } from "@/lib/supabase-client";
+import { deleteTransactionsWithProjectPassword } from "@/lib/projectPassword";
 import useApp from "@/lib/useApp";
 import type { ProjectWithRelations, Transaction } from "@/types";
 
@@ -82,6 +83,8 @@ function WholeMessageContent() {
     useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] =
     useState<DeleteConfirmation | null>(null);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deletePasswordError, setDeletePasswordError] = useState("");
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     message: string;
@@ -221,6 +224,10 @@ function WholeMessageContent() {
 
   async function deleteTransactions() {
     if (!project || !deleteConfirmation || isDeleting) return;
+    if (!deletePassword) {
+      setDeletePasswordError("Enter the project password to continue.");
+      return;
+    }
 
     const transactionIds =
       deleteConfirmation.kind === "all"
@@ -237,27 +244,20 @@ function WholeMessageContent() {
     setNotice(null);
 
     try {
-      const { data, error } =
-        deleteConfirmation.kind === "all"
-          ? await supabase
-              .from("transactions")
-              .delete()
-              .in(
-                "student_id",
-                project.students.map((student) => student.id)
-              )
-              .in("state", ["deposit", "withdraw"])
-              .select("id")
-          : await supabase
-              .from("transactions")
-              .delete()
-              .eq("id", deleteConfirmation.transaction.id)
-              .eq("student_id", deleteConfirmation.transaction.studentId)
-              .in("state", ["deposit", "withdraw"])
-              .select("id");
+      const deletedIds = await deleteTransactionsWithProjectPassword({
+        projectId: project.id,
+        password: deletePassword,
+        scope: "project",
+        mode: deleteConfirmation.kind,
+        ...(deleteConfirmation.kind === "single"
+          ? {
+              studentId: deleteConfirmation.transaction.studentId,
+              transactionId: deleteConfirmation.transaction.id,
+            }
+          : {}),
+      });
 
-      if (error) throw error;
-      if (!data?.length) {
+      if (!deletedIds.length) {
         throw new Error("No matching transaction records were deleted.");
       }
 
@@ -265,18 +265,24 @@ function WholeMessageContent() {
         await refreshProject();
       } catch (refreshError) {
         console.error("Unable to refresh deleted project transactions.", refreshError);
-        updateTransactionsLocally(new Set(transactionIds));
+        updateTransactionsLocally(new Set(deletedIds));
       }
 
       setNotice({
         kind: "success",
         message:
           deleteConfirmation.kind === "all"
-            ? `Deleted ${data.length} deposit and withdrawal records.`
+            ? `Deleted ${deletedIds.length} deposit and withdrawal records.`
             : "Transaction deleted.",
       });
+      setDeleteConfirmation(null);
+      setDeletePassword("");
+      setDeletePasswordError("");
     } catch (error) {
       console.error("Unable to delete project transactions.", error);
+      setDeletePasswordError(
+        getErrorMessage(error, "Unable to delete transactions.")
+      );
       setNotice({
         kind: "error",
         message: getErrorMessage(error, "Unable to delete transactions."),
@@ -284,7 +290,6 @@ function WholeMessageContent() {
     } finally {
       setIsDeleting(false);
       setDeletingTransactionId(null);
-      setDeleteConfirmation(null);
     }
   }
 
@@ -354,7 +359,11 @@ function WholeMessageContent() {
             {transactions.length > 0 && (
               <button
                 type="button"
-                onClick={() => setDeleteConfirmation({ kind: "all" })}
+                onClick={() => {
+                  setDeleteConfirmation({ kind: "all" });
+                  setDeletePassword("");
+                  setDeletePasswordError("");
+                }}
                 disabled={isDeleting}
                 aria-label="Delete all deposits and withdrawals"
                 className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-400/15 bg-red-500/[0.07] px-3 py-2 text-[11px] font-semibold text-red-300 transition hover:bg-red-500/[0.14] disabled:opacity-50"
@@ -424,10 +433,14 @@ function WholeMessageContent() {
                     <button
                       type="button"
                       onClick={() =>
-                        setDeleteConfirmation({
-                          kind: "single",
-                          transaction,
-                        })
+                        {
+                          setDeleteConfirmation({
+                            kind: "single",
+                            transaction,
+                          });
+                          setDeletePassword("");
+                          setDeletePasswordError("");
+                        }
                       }
                       disabled={isDeleting}
                       aria-label={`Delete ${isDeposit ? "deposit" : "withdrawal"} for ${transaction.studentName}`}
@@ -507,6 +520,8 @@ function WholeMessageContent() {
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !isDeleting) {
               setDeleteConfirmation(null);
+              setDeletePassword("");
+              setDeletePasswordError("");
             }
           }}
         >
@@ -541,29 +556,70 @@ function WholeMessageContent() {
                 type="button"
                 aria-label="Close delete confirmation"
                 disabled={isDeleting}
-                onClick={() => setDeleteConfirmation(null)}
+                onClick={() => {
+                  setDeleteConfirmation(null);
+                  setDeletePassword("");
+                  setDeletePasswordError("");
+                }}
                 className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
               >
                 <X size={17} />
               </button>
             </div>
+            <label
+              htmlFor="project-delete-password"
+              className="mt-5 block text-xs font-medium text-slate-300"
+            >
+              Project password
+            </label>
+            <div className="relative mt-2">
+              <LockKeyhole
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                id="project-delete-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(event) => {
+                  setDeletePassword(event.target.value);
+                  setDeletePasswordError("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void deleteTransactions();
+                }}
+                disabled={isDeleting}
+                placeholder="Enter the housemaster password"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50 disabled:opacity-60"
+              />
+            </div>
+            {deletePasswordError && (
+              <p role="alert" className="mt-2 text-xs text-rose-300">
+                {deletePasswordError}
+              </p>
+            )}
             <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 disabled={isDeleting}
-                onClick={() => setDeleteConfirmation(null)}
+                onClick={() => {
+                  setDeleteConfirmation(null);
+                  setDeletePassword("");
+                  setDeletePasswordError("");
+                }}
                 className="h-10 rounded-xl border border-blue-400/20 bg-blue-500/[0.08] px-4 text-sm font-medium text-blue-200 transition hover:bg-blue-500/[0.14] disabled:opacity-50"
               >
                 No, keep it
               </button>
               <button
                 type="button"
-                disabled={isDeleting}
+                disabled={isDeleting || !deletePassword}
                 onClick={() => void deleteTransactions()}
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isDeleting && <Loader2 size={15} className="animate-spin" />}
-                {isDeleting ? "Deleting..." : "Yes, delete"}
+                  {isDeleting ? "Deleting..." : "Confirm delete"}
               </button>
             </div>
           </section>

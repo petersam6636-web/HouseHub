@@ -38,8 +38,14 @@ export async function POST(request: Request) {
     return errorResponse("Invalid request body.", 400);
   }
 
-  const { studentId, projectId, action, password, verifyOnly } =
-    payload;
+  const {
+    studentId,
+    projectId,
+    action,
+    password,
+    projectPassword,
+    verifyOnly,
+  } = payload;
 
   if (
     typeof studentId !== "string" ||
@@ -50,7 +56,9 @@ export async function POST(request: Request) {
     typeof password !== "string" ||
     !password ||
     (verifyOnly !== undefined &&
-      typeof verifyOnly !== "boolean")
+      typeof verifyOnly !== "boolean") ||
+    (verifyOnly !== true &&
+      (typeof projectPassword !== "string" || !projectPassword))
   ) {
     return errorResponse("Transaction details are invalid.", 400);
   }
@@ -71,7 +79,7 @@ export async function POST(request: Request) {
 
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id")
+    .select("id, password")
     .eq("id", projectId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -107,6 +115,10 @@ export async function POST(request: Request) {
 
   if (isVerificationRequest) {
     return Response.json({ verified: true });
+  }
+
+  if (!project.password || project.password !== projectPassword) {
+    return errorResponse("The project password is incorrect.", 401);
   }
 
   if (

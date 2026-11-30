@@ -312,7 +312,7 @@ export default function ProjectDashboardBento({ project }: Props) {
 
 {/* Dashboard navigation */}
 <div className="flex justify-center">
-  <div className="grid w-full max-w-xl grid-cols-4 gap-3">
+  <div className="grid w-full max-w-xl grid-cols-3 gap-3">
     <Link
       href={`/home/${projectId}/students?id=${projectId}`}
       className="group flex flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -349,17 +349,6 @@ export default function ProjectDashboardBento({ project }: Props) {
       </span>
     </Link>
 
-    <Link
-      href={`/home/${projectId}/records?id=${projectId}`}
-      className="group flex flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-    >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14]">
-        <Layers3 size={20} />
-      </div>
-      <span className="text-[10px] font-medium text-slate-400 group-hover:text-blue-300">
-        Records
-      </span>
-    </Link>
   </div>
 </div>
 

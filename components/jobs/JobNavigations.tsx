@@ -89,7 +89,7 @@ export default function JobNavigations({
   onCreate,
 }: JobNavigationsProps) {
   return (
-    <div className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-white/[0.07] bg-white/[0.03] p-2">
+    <div className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-white/[0.07] bg-white/[0.05] p-2">
       <nav
         aria-label="Jobs dashboard navigation"
         className="grid w-full grid-cols-4 gap-1 sm:gap-2"

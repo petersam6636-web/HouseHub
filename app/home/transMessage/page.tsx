@@ -15,13 +15,14 @@ import {
   Loader2,
   MessageCircle,
   MoreVertical,
+  LockKeyhole,
   Trash2,
   X,
 } from "lucide-react";
 
 import Header from "@/components/Header";
 import { fetchProjectForUser } from "@/lib/projectService";
-import { supabase } from "@/lib/supabase-client";
+import { deleteTransactionsWithProjectPassword } from "@/lib/projectPassword";
 import useApp from "@/lib/useApp";
 import type { Transaction, TransactionState } from "@/types";
 
@@ -118,6 +119,8 @@ function TransactionMessagesContent() {
   const [deleteConfirmation, setDeleteConfirmation] =
     useState<DeleteConfirmation | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deletePasswordError, setDeletePasswordError] = useState("");
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     message: string;
@@ -225,7 +228,7 @@ function TransactionMessagesContent() {
   }
 
   async function deleteTransaction(transactionId: string) {
-    if (deletingTransactionId || isDeletingAll) return;
+    if (deletingTransactionId || isDeletingAll) return false;
 
     setDeletingTransactionId(transactionId);
     setOpenMenuId(null);
@@ -233,15 +236,16 @@ function TransactionMessagesContent() {
     let deleted = false;
 
     try {
-      const { data, error } = await supabase
-        .from("transactions")
-        .delete()
-        .eq("id", transactionId)
-        .eq("student_id", student.id)
-        .select("id");
+      const deletedIds = await deleteTransactionsWithProjectPassword({
+        projectId: project.id,
+        password: deletePassword,
+        scope: "student",
+        mode: "single",
+        studentId: student.id,
+        transactionId,
+      });
 
-      if (error) throw error;
-      if (!data?.length) {
+      if (!deletedIds.length) {
         throw new Error("The transaction could not be deleted.");
       }
 
@@ -251,6 +255,7 @@ function TransactionMessagesContent() {
         kind: "success",
         message: "Transaction deleted and project refreshed.",
       });
+      return true;
     } catch (error) {
       console.error("Unable to delete and refresh transaction data.", error);
 
@@ -266,6 +271,11 @@ function TransactionMessagesContent() {
             "Transaction deleted. The project refresh failed, so the history was updated locally.",
         });
       } else {
+        setDeletePasswordError(
+          error instanceof Error
+            ? error.message
+            : "The transaction could not be deleted."
+        );
         setNotice({
           kind: "error",
           message:
@@ -274,13 +284,14 @@ function TransactionMessagesContent() {
               : "The transaction could not be deleted.",
         });
       }
+      return false;
     } finally {
       setDeletingTransactionId(null);
     }
   }
 
   async function deleteAllTransactions() {
-    if (deletingTransactionId || isDeletingAll) return;
+    if (deletingTransactionId || isDeletingAll) return false;
 
     setIsDeletingAll(true);
     setOpenMenuId(null);
@@ -288,14 +299,15 @@ function TransactionMessagesContent() {
     let deleted = false;
 
     try {
-      const { data, error } = await supabase
-        .from("transactions")
-        .delete()
-        .eq("student_id", student.id)
-        .select("id");
+      const deletedIds = await deleteTransactionsWithProjectPassword({
+        projectId: project.id,
+        password: deletePassword,
+        scope: "student",
+        mode: "all",
+        studentId: student.id,
+      });
 
-      if (error) throw error;
-      if (!data?.length) {
+      if (!deletedIds.length) {
         throw new Error("No transactions were deleted.");
       }
 
@@ -303,8 +315,9 @@ function TransactionMessagesContent() {
       await refreshProject();
       setNotice({
         kind: "success",
-        message: `Deleted ${data.length} transactions and refreshed the project.`,
+        message: `Deleted ${deletedIds.length} transactions and refreshed the project.`,
       });
+      return true;
     } catch (error) {
       console.error("Unable to delete and refresh all transaction data.", error);
 
@@ -316,6 +329,11 @@ function TransactionMessagesContent() {
             "Transactions deleted. The project refresh failed, so the history was cleared locally.",
         });
       } else {
+        setDeletePasswordError(
+          error instanceof Error
+            ? error.message
+            : "The transactions could not be deleted."
+        );
         setNotice({
           kind: "error",
           message:
@@ -324,6 +342,7 @@ function TransactionMessagesContent() {
               : "The transactions could not be deleted.",
         });
       }
+      return false;
     } finally {
       setIsDeletingAll(false);
     }
@@ -331,17 +350,24 @@ function TransactionMessagesContent() {
 
   async function confirmDelete() {
     if (!deleteConfirmation || isConfirmingDelete) return;
+    if (!deletePassword) {
+      setDeletePasswordError("Enter the project password to continue.");
+      return;
+    }
 
     setIsConfirmingDelete(true);
 
     try {
-      if (deleteConfirmation.kind === "all") {
-        await deleteAllTransactions();
-      } else {
-        await deleteTransaction(deleteConfirmation.transactionId);
+      const deleted =
+        deleteConfirmation.kind === "all"
+          ? await deleteAllTransactions()
+          : await deleteTransaction(deleteConfirmation.transactionId);
+      if (deleted) {
+        setDeleteConfirmation(null);
+        setDeletePassword("");
+        setDeletePasswordError("");
       }
     } finally {
-      setDeleteConfirmation(null);
       setIsConfirmingDelete(false);
     }
   }
@@ -384,6 +410,8 @@ function TransactionMessagesContent() {
                   onClick={() => {
                     setDeleteConfirmation({ kind: "all" });
                     setNotice(null);
+                    setDeletePassword("");
+                    setDeletePasswordError("");
                   }}
                   disabled={
                     Boolean(deletingTransactionId) || isDeletingAll
@@ -508,6 +536,8 @@ function TransactionMessagesContent() {
                                   transactionId: transaction.id,
                                 });
                                 setNotice(null);
+                                setDeletePassword("");
+                                setDeletePasswordError("");
                               }}
                               disabled={
                                 Boolean(deletingTransactionId) ||
@@ -611,6 +641,8 @@ function TransactionMessagesContent() {
               !isConfirmingDelete
             ) {
               setDeleteConfirmation(null);
+              setDeletePassword("");
+              setDeletePasswordError("");
             }
           }}
         >
@@ -645,25 +677,67 @@ function TransactionMessagesContent() {
                 type="button"
                 aria-label="Close delete confirmation"
                 disabled={isConfirmingDelete}
-                onClick={() => setDeleteConfirmation(null)}
+                onClick={() => {
+                  setDeleteConfirmation(null);
+                  setDeletePassword("");
+                  setDeletePasswordError("");
+                }}
                 className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-50"
               >
                 <X size={17} />
               </button>
             </div>
 
+            <label
+              htmlFor="student-transaction-delete-password"
+              className="mt-5 block text-xs font-medium text-slate-300"
+            >
+              Project password
+            </label>
+            <div className="relative mt-2">
+              <LockKeyhole
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                id="student-transaction-delete-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(event) => {
+                  setDeletePassword(event.target.value);
+                  setDeletePasswordError("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void confirmDelete();
+                }}
+                disabled={isConfirmingDelete}
+                placeholder="Enter the housemaster password"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50 disabled:opacity-60"
+              />
+            </div>
+            {deletePasswordError && (
+              <p role="alert" className="mt-2 text-xs text-rose-300">
+                {deletePasswordError}
+              </p>
+            )}
+
             <div className="mt-6 flex justify-end gap-2">
               <button
                 type="button"
                 disabled={isConfirmingDelete}
-                onClick={() => setDeleteConfirmation(null)}
+                onClick={() => {
+                  setDeleteConfirmation(null);
+                  setDeletePassword("");
+                  setDeletePasswordError("");
+                }}
                 className="h-10 rounded-xl border border-blue-400/20 bg-blue-500/[0.08] px-4 text-sm font-medium text-blue-200 transition hover:bg-blue-500/[0.14] disabled:opacity-50"
               >
                 No, keep it
               </button>
               <button
                 type="button"
-                disabled={isConfirmingDelete}
+                disabled={isConfirmingDelete || !deletePassword}
                 onClick={() => void confirmDelete()}
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
               >

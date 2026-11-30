@@ -16,7 +16,10 @@ import {
   CheckCircle2,
   ClipboardCheck,
   CircleHelp,
+  Eye,
+  EyeOff,
   House,
+  KeyRound,
   LoaderCircle,
   MapPin,
   MessageCircle,
@@ -46,6 +49,7 @@ type ProjectFormData = {
   location: string;
   start_date: string;
   academic_year: string;
+  password: string;
 };
 
 const getTodayDate = () => {
@@ -61,6 +65,7 @@ const initialFormData: ProjectFormData = {
   location: "",
   start_date: "",
   academic_year: "",
+  password: "",
 };
 
 const bars = [38, 62, 48, 82, 57, 91, 70];
@@ -90,6 +95,9 @@ export default function CreateProject() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [isLogoDragging, setIsLogoDragging] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (!toast) return;
@@ -174,20 +182,44 @@ export default function CreateProject() {
   const isAcademicValid =
     formData.start_date.length > 0 &&
     formData.academic_year.trim().length > 0;
+  const isPasswordValid =
+    formData.password.length >= 4 &&
+    confirmPassword.length >= 4 &&
+    formData.password === confirmPassword;
 
   const nextStep = () => {
-    if (!isIdentityValid) return;
-    setStep(1);
+    if (step === 0) {
+      if (!isIdentityValid) return;
+      setStep(1);
+      return;
+    }
+
+    if (step === 1 && isAcademicValid) setStep(2);
   };
 
   const previousStep = () => {
-    setStep(0);
+    setStep((current) => Math.max(0, current - 1));
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (step < 2) {
+      nextStep();
+      return;
+    }
+
     if (!isIdentityValid || !isAcademicValid) return;
+    if (!isPasswordValid) {
+      setToast({
+        type: "error",
+        message:
+          formData.password.length < 4
+            ? "Choose a project password with at least 4 characters."
+            : "The project passwords do not match.",
+      });
+      return;
+    }
 
     setToast(null);
     setIsConfirmOpen(true);
@@ -226,6 +258,9 @@ export default function CreateProject() {
       ...initialFormData,
       start_date: getTodayDate(),
     });
+    setConfirmPassword("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setLogoFile(null);
     setLogoPreview(null);
     setIsLogoDragging(false);
@@ -278,6 +313,7 @@ export default function CreateProject() {
           logo_image: logoImage,
           start_date: formData.start_date,
           academic_year: formData.academic_year.trim(),
+          password: formData.password,
           user_id: userId,
         })
         .select("id")
@@ -447,10 +483,10 @@ export default function CreateProject() {
                         </div>
                       </div>
 
-                      {/* School / house name */}
+                      {/* School name */}
                       <div>
                         <label className="mb-2 block text-[11px] font-medium text-slate-300">
-                          Institution or property name
+                          School name
                         </label>
 
                         <div className="relative">
@@ -465,7 +501,7 @@ export default function CreateProject() {
                             onChange={(e) =>
                               updateField("school_name", e.target.value)
                             }
-                            placeholder="e.g. House, hostel or school"
+                            placeholder="e.g. Schoolee"
                             className={inputClass}
                           />
                         </div>
@@ -495,7 +531,7 @@ export default function CreateProject() {
                         </div>
                       </div>
                     </div>
-                  ) : (
+                  ) : step === 1 ? (
                     <div
                       key={step}
                       className="space-y-4"
@@ -509,7 +545,7 @@ export default function CreateProject() {
                         </h3>
 
                         <p className="mt-1.5 text-[11px] leading-5 text-slate-500 sm:text-xs">
-                          Add the date and academic year for your house.
+                          Add the logo, start date, and academic year.
                         </p>
                       </div>
 
@@ -653,6 +689,125 @@ export default function CreateProject() {
                         </div>
                       </div>
                     </div>
+                  ) : (
+                    <div
+                      key={step}
+                      className="space-y-4"
+                      style={{
+                        animation: "createProjectStepIn 200ms ease-out both",
+                      }}
+                    >
+                      <div>
+                        <h3 className="text-base font-bold tracking-tight text-white sm:text-lg">
+                          Secure your house
+                        </h3>
+                        <p className="mt-1.5 text-[11px] leading-5 text-slate-500 sm:text-xs">
+                          This password is required before sensitive house actions.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="project-password"
+                          className="mb-2 block text-[11px] font-medium text-slate-300"
+                        >
+                          Project password
+                        </label>
+                        <div className="relative">
+                          <KeyRound
+                            size={15}
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                          />
+                          <input
+                            id="project-password"
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            minLength={4}
+                            required
+                            value={formData.password}
+                            onChange={(event) =>
+                              updateField("password", event.target.value)
+                            }
+                            placeholder="Create a project password"
+                            className={`${inputClass} pr-12`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowPassword((current) => !current)
+                            }
+                            aria-label={
+                              showPassword ? "Hide password" : "Show password"
+                            }
+                            className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/[0.05] hover:text-white"
+                          >
+                            {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                          </button>
+                        </div>
+                        <p className="mt-1.5 text-[10px] text-slate-500">
+                          Use at least 4 characters.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="confirm-project-password"
+                          className="mb-2 block text-[11px] font-medium text-slate-300"
+                        >
+                          Confirm project password
+                        </label>
+                        <div className="relative">
+                          <KeyRound
+                            size={15}
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                          />
+                          <input
+                            id="confirm-project-password"
+                            type={showConfirmPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            minLength={4}
+                            required
+                            value={confirmPassword}
+                            onChange={(event) =>
+                              setConfirmPassword(event.target.value)
+                            }
+                            placeholder="Enter the password again"
+                            className={`${inputClass} pr-12`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowConfirmPassword((current) => !current)
+                            }
+                            aria-label={
+                              showConfirmPassword
+                                ? "Hide confirm password"
+                                : "Show confirm password"
+                            }
+                            className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/[0.05] hover:text-white"
+                          >
+                            {showConfirmPassword ? (
+                              <EyeOff size={15} />
+                            ) : (
+                              <Eye size={15} />
+                            )}
+                          </button>
+                        </div>
+                        {confirmPassword && (
+                          <p
+                            className={`mt-1.5 text-[10px] ${
+                              formData.password === confirmPassword
+                                ? "text-emerald-300"
+                                : "text-rose-300"
+                            }`}
+                          >
+                            {formData.password === confirmPassword
+                              ? "Passwords match."
+                              : "Passwords do not match."}
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -673,14 +828,18 @@ export default function CreateProject() {
                     </button>
                   )}
 
-                  {step === 0 ? (
+                  {step < 2 ? (
                     <button
                       type="button"
                       onClick={nextStep}
-                      disabled={!isIdentityValid}
+                      disabled={
+                        step === 0
+                          ? !isIdentityValid
+                          : !isAcademicValid
+                      }
                       className="group inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-[11px] font-semibold text-white shadow-[0_5px_20px_rgba(37,99,235,0.2)] transition duration-300 hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
                     >
-                      Continue
+                      {step === 1 ? "Set password" : "Continue"}
                       <ArrowRight
                         size={14}
                         className="transition-transform duration-300 group-hover:translate-x-1"
@@ -689,7 +848,7 @@ export default function CreateProject() {
                   ) : (
                     <button
                       type="submit"
-                      disabled={!isAcademicValid}
+                      disabled={!isPasswordValid}
                       className="group inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-[11px] font-semibold text-white shadow-[0_5px_20px_rgba(37,99,235,0.2)] transition duration-300 hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
                     >
                       <Check size={14} />

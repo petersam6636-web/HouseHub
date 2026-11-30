@@ -11,7 +11,6 @@ import {
   MessageCircle,
   Package,
   Receipt,
-  ThumbsUp,
   MoreHorizontal,
 } from "lucide-react";
 
@@ -45,11 +44,6 @@ export default function StudentNavigation({
       label: "Products",
       href: `/home/products?studentId=${studentId}&projectId=${projectId}`,
       icon: Package,
-    },
-    {
-      label: "Feedback",
-      href: `/home/students/feedback${query}`,
-      icon: ThumbsUp,
     },
     {
       label: "Chat",
@@ -107,7 +101,7 @@ export default function StudentNavigation({
       aria-label="Student navigation"
       className="relative z-30 w-full"
     >
-      <div className="mx-auto grid w-full max-w-xl grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+      <div className="mx-auto grid w-full max-w-xl grid-cols-3 gap-3 sm:grid-cols-4">
         {/* Transactions */}
         <Link
           href={navigationItems[0].href}
@@ -173,44 +167,21 @@ export default function StudentNavigation({
           </span>
         </Link>
 
-        {/* Feedback: visible from md and above */}
+        {/* Chat: visible from sm and above */}
         <Link
           href={navigationItems[3].href}
-          className={`hidden md:flex ${linkClass(
+          className={`hidden sm:flex ${linkClass(
             navigationItems[3].href
           )}`}
         >
           <div
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-400/[0.12] bg-violet-500/[0.08] text-violet-300 transition-colors group-hover:bg-violet-500/[0.14] ${activeIconClass(navigationItems[3].href)}`}
-          >
-            <ThumbsUp size={20} />
-          </div>
-          <span
-            className={`text-[10px] font-medium ${
-              isActive(navigationItems[3].href)
-                ? "text-blue-300"
-                : "text-slate-400 group-hover:text-violet-300"
-            }`}
-          >
-            Feedback
-          </span>
-        </Link>
-
-        {/* Chat: visible from md and above */}
-        <Link
-          href={navigationItems[4].href}
-          className={`hidden md:flex ${linkClass(
-            navigationItems[4].href
-          )}`}
-        >
-          <div
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/[0.12] bg-sky-500/[0.08] text-sky-300 transition-colors group-hover:bg-sky-500/[0.14] ${activeIconClass(navigationItems[4].href)}`}
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/[0.12] bg-sky-500/[0.08] text-sky-300 transition-colors group-hover:bg-sky-500/[0.14] ${activeIconClass(navigationItems[3].href)}`}
           >
             <MessageCircle size={20} />
           </div>
           <span
             className={`text-[10px] font-medium ${
-              isActive(navigationItems[4].href)
+              isActive(navigationItems[3].href)
                 ? "text-blue-300"
                 : "text-slate-400 group-hover:text-sky-300"
             }`}
@@ -219,8 +190,8 @@ export default function StudentNavigation({
           </span>
         </Link>
 
-        {/* More: visible below md */}
-        <div ref={menuRef} className="relative md:hidden">
+        {/* More: visible below sm */}
+        <div ref={menuRef} className="relative sm:hidden">
           <button
             type="button"
             aria-expanded={isMoreOpen}
@@ -272,21 +243,9 @@ export default function StudentNavigation({
               <ArrowUpRight className="size-3.5 text-slate-600" />
             </Link>
 
-            {/* Feedback */}
-            <Link
-              href={navigationItems[3].href}
-              role="menuitem"
-              onClick={() => setIsMoreOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
-            >
-              <ThumbsUp className="size-4 text-blue-400" />
-              <span className="flex-1">Feedback</span>
-              <ArrowUpRight className="size-3.5 text-slate-600" />
-            </Link>
-
             {/* Chat */}
             <Link
-              href={navigationItems[4].href}
+              href={navigationItems[3].href}
               role="menuitem"
               onClick={() => setIsMoreOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"

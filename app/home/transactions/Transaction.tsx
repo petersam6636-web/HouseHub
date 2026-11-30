@@ -29,6 +29,7 @@ import {
 import Header from "@/components/Header";
 import useApp from "@/lib/useApp";
 import { getStudentBalance } from "@/lib/studentBalance";
+import { verifyProjectPassword } from "@/lib/projectPassword";
 import { supabase } from "@/lib/supabase-client";
 import type {
   Amount,
@@ -45,6 +46,7 @@ type StudentTransactionApiRequest = {
   projectId: string;
   action: TransactionAction;
   password: string;
+  projectPassword?: string;
   verifyOnly: boolean;
   amount?: number;
   description?: string;
@@ -253,9 +255,10 @@ export default function StudentTransactionsPage() {
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [password, setPassword] = useState("");
+  const [projectPassword, setProjectPassword] = useState("");
 
   const [transactionStep, setTransactionStep] = useState<
-    "password" | "details" | "verification"
+    "password" | "project-password" | "details" | "verification"
   >("password");
 
   const [verificationSeconds, setVerificationSeconds] =
@@ -264,6 +267,8 @@ export default function StudentTransactionsPage() {
   const verificationAttempt = useRef(0);
 
   const [loading, setLoading] = useState(false);
+  const [isVerifyingProjectPassword, setIsVerifyingProjectPassword] =
+    useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -315,6 +320,7 @@ export default function StudentTransactionsPage() {
     setAmount("");
     setDescription("");
     setPassword("");
+    setProjectPassword("");
     setVerificationSeconds(6);
     setError("");
     setSuccess("");
@@ -329,6 +335,7 @@ export default function StudentTransactionsPage() {
     setAction(null);
     setTransactionStep("password");
     setPassword("");
+    setProjectPassword("");
     setError("");
   };
 
@@ -412,7 +419,7 @@ export default function StudentTransactionsPage() {
         throw new Error("This password is incorrect.");
       }
 
-      setTransactionStep("details");
+      setTransactionStep("project-password");
       setVerificationSeconds(6);
       setError("");
     } catch (err) {
@@ -426,6 +433,30 @@ export default function StudentTransactionsPage() {
           ? err.message
           : "This password is incorrect."
       );
+    }
+  };
+
+  const verifyHousemasterPassword = async () => {
+    if (!project || !projectPassword) {
+      setError("Enter the project password to continue.");
+      return;
+    }
+
+    setIsVerifyingProjectPassword(true);
+    setError("");
+
+    try {
+      await verifyProjectPassword(project.id, projectPassword);
+      setTransactionStep("details");
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "The project password is incorrect."
+      );
+    } finally {
+      setIsVerifyingProjectPassword(false);
     }
   };
 
@@ -454,6 +485,11 @@ export default function StudentTransactionsPage() {
       setError("Enter the student's password to authorize.");
       return;
     }
+    if (!projectPassword) {
+      setTransactionStep("project-password");
+      setError("Enter the project password to authorize.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -466,6 +502,7 @@ export default function StudentTransactionsPage() {
         amount: parsedAmount,
         description: description.trim(),
         password,
+        projectPassword,
         verifyOnly: false,
       });
 
@@ -580,6 +617,7 @@ export default function StudentTransactionsPage() {
       setAction(null);
       setTransactionStep("password");
       setPassword("");
+      setProjectPassword("");
       setAmount("");
       setDescription("");
     } catch (err) {
@@ -588,9 +626,9 @@ export default function StudentTransactionsPage() {
           ? err.message
           : "Something went wrong.";
 
-      if (
-        /password|authoriz|verify|credential/i.test(message)
-      ) {
+      if (/project password/i.test(message)) {
+        setTransactionStep("project-password");
+      } else if (/password|authoriz|verify|credential/i.test(message)) {
         setTransactionStep("password");
       }
 
@@ -1016,6 +1054,8 @@ export default function StudentTransactionsPage() {
                   <h2 className="text-lg font-bold text-white">
                     {transactionStep === "password"
                       ? "Student authorization"
+                      : transactionStep === "project-password"
+                        ? "Housemaster authorization"
                       : action === "deposit"
                         ? "Deposit money"
                         : "Withdraw money"}
@@ -1109,6 +1149,74 @@ export default function StudentTransactionsPage() {
                     </button>
                   </div>
                 </div>
+              ) : transactionStep === "project-password" ? (
+                <div
+                  key="project-password-step"
+                  className="space-y-4 p-5"
+                  style={{
+                    animation: "transactionModalIn 200ms ease-out both",
+                  }}
+                >
+                  <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.06] p-3">
+                    <p className="text-xs leading-5 text-slate-400">
+                      Enter the housemaster password to confirm you are
+                      present before continuing with this transaction.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-xs font-medium text-slate-300">
+                      Project password
+                    </label>
+                    <input
+                      type="password"
+                      autoComplete="current-password"
+                      value={projectPassword}
+                      onChange={(event) => {
+                        setProjectPassword(event.target.value);
+                        setError("");
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          void verifyHousemasterPassword();
+                        }
+                      }}
+                      placeholder="Enter the housemaster password"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                    />
+                  </div>
+
+                  {error && (
+                    <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-3 text-xs text-red-300">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                      {error}
+                    </div>
+                  )}
+
+                  <div className="flex gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={closeTransaction}
+                      disabled={isVerifyingProjectPassword}
+                      className="flex-1 rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm font-semibold text-slate-300 transition hover:text-white disabled:opacity-40"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void verifyHousemasterPassword()}
+                      disabled={isVerifyingProjectPassword || !projectPassword}
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isVerifyingProjectPassword ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <LockKeyhole size={16} />
+                      )}
+                      {isVerifyingProjectPassword ? "Verifying" : "Continue"}
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <div
                   key="details-step"
@@ -1179,7 +1287,7 @@ export default function StudentTransactionsPage() {
                   <div className="flex gap-3 pt-1">
                     <button
                       onClick={() => {
-                        setTransactionStep("password");
+                        setTransactionStep("project-password");
                         setError("");
                       }}
                       disabled={loading}
