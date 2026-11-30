@@ -861,10 +861,7 @@ export default function StudentDashboardOverview({
         icon={<BriefcaseBusiness className="size-4" />}
       >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div
-            id="feedback"
-            className="scroll-mt-24 rounded-xl border border-slate-800 bg-slate-900/50 p-3"
-          >
+          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3">
             <p className="text-xs text-slate-500">Products</p>
             <p className="mt-2 text-lg font-semibold text-white">
               {products.length}

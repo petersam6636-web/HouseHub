@@ -113,11 +113,7 @@ export default function AuthEntryButton({
         aria-label={ariaLabel}
         aria-busy={pendingAction === "checking"}
       >
-        {pendingAction === "checking" ? (
-          <LoaderCircle size={16} className="animate-spin" />
-        ) : (
-          children
-        )}
+        {children}
       </button>
 
       {isOpen &&

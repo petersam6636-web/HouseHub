@@ -47,7 +47,7 @@ export default function StudentNavigation({
     },
     {
       label: "Feedback",
-      href: `/home/students/view${query}#feedback`,
+      href: `/home/students/chat${query}`,
       icon: MessageSquareText,
     },
   ];

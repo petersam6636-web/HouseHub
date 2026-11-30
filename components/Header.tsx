@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   House,
@@ -58,6 +58,7 @@ const navigation = [
 
 export default function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const { authenticatedId, setAuthenticatedId } = useApp();
   const [loginUser, setLoginUser] = useState<LoginUser | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -116,6 +117,8 @@ export default function Header() {
 
   // Fetch and listen for the logged-in Supabase user.
   useEffect(() => {
+    if (pathname === "/home") return;
+
     let mounted = true;
     let authEventsReceived = 0;
 
@@ -178,10 +181,12 @@ export default function Header() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [setAuthenticatedId]);
+  }, [pathname, setAuthenticatedId]);
 
   const currentLoginUser =
     loginUser?.id === authenticatedId ? loginUser : null;
+  const showAuthenticatedNavigation =
+    pathname !== "/home" && currentLoginUser !== null;
 
   const initials =
     currentLoginUser?.name
@@ -253,7 +258,7 @@ export default function Header() {
             </Link>
 
             {/* MOBILE: Icons only below sm */}
-            {currentLoginUser ? (
+            {showAuthenticatedNavigation ? (
             <nav className="flex shrink-0 items-center gap-0.5 sm:hidden">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -324,16 +329,16 @@ export default function Header() {
             </nav>
             ) : (
               <AuthEntryButton
-                ariaLabel="Sign in to HouseHub"
+                ariaLabel="Get started with HouseHub"
                 className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-[11px] font-semibold text-white transition hover:bg-blue-500 sm:hidden"
               >
-                Sign in
+                Get started
                 <ArrowRight size={13} />
               </AuthEntryButton>
             )}
 
             {/* sm to md: Text-only navigation */}
-            {currentLoginUser ? (
+            {showAuthenticatedNavigation ? (
             <nav className="hidden shrink-0 items-center gap-0.5 sm:flex md:hidden">
               {navigation.map((item) => {
                 const active = isActive(item.path);
@@ -360,16 +365,16 @@ export default function Header() {
             </nav>
             ) : (
               <AuthEntryButton
-                ariaLabel="Sign in to HouseHub"
+                ariaLabel="Get started with HouseHub"
                 className="hidden min-h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500 sm:inline-flex md:hidden"
               >
-                Sign in
+                Get started
                 <ArrowRight size={14} />
               </AuthEntryButton>
             )}
 
             {/* md and above: Full desktop navigation */}
-            {currentLoginUser && (
+            {showAuthenticatedNavigation && (
             <nav className="hidden items-center gap-1 rounded-2xl border border-white/[0.06] bg-[#0B1220] p-1 md:flex">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -400,7 +405,7 @@ export default function Header() {
 
             {/* RIGHT: User profile - desktop only */}
             <div className="relative hidden shrink-0 md:block">
-              {currentLoginUser ? (
+              {showAuthenticatedNavigation ? (
               <>
               <button
                 type="button"

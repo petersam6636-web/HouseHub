@@ -1,43 +1,66 @@
+
 "use client";
 
-import { useLayoutEffect } from "react";
-import gsap from "gsap";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-import { ScrollToPlugin } from "gsap/ScrollToPlugin";
+import  gsap  from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ScrollSmoother as GScrollSmoother } from "gsap/ScrollSmoother";
 
-gsap.registerPlugin(ScrollToPlugin);
+gsap.registerPlugin(ScrollTrigger, GScrollSmoother);
 
-export default function ScrollSmooy() {
+type ScrollSmootherProps = {
+  children: ReactNode;
+  smooth?: number;
+};
+
+export default function ScrollSmoother({
+  children,
+  smooth = 1.4,
+}: ScrollSmootherProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
   useLayoutEffect(() => {
-    function scrollToAnchor(event: MouseEvent) {
-      if (
-        !(event.target instanceof Element) ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        return;
-      }
+    const wrapper = wrapperRef.current;
+    const content = contentRef.current;
 
-      const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
-      if (!link || link.hash.length < 2) return;
+    if (!wrapper || !content) return;
 
-      const target = document.getElementById(
-        decodeURIComponent(link.hash.slice(1))
-      );
-      if (!target) return;
+    // Respect users who prefer reduced motion.
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
-      event.preventDefault();
-      window.history.pushState(null, "", link.hash);
-      gsap.to(window, {
-        duration: 0.45,
-        ease: "power2.out",
-        overwrite: "auto",
-        scrollTo: { y: target, offsetY: 80, autoKill: true },
-      });
-    }
+    if (prefersReducedMotion) return;
 
-    document.addEventListener("click", scrollToAnchor);
-    return () => document.removeEventListener("click", scrollToAnchor);
-  }, []);
+    const smoother = GScrollSmoother.create({
+      wrapper,
+      content,
 
-  return null;
+      // Lower values feel more responsive.
+      smooth,
+
+      // Very light smoothing on touch devices.
+      smoothTouch: 0.1,
+
+      // Keep scrolling simple and lightweight.
+      effects: false,
+
+      // Helps reduce mobile viewport resize jumps.
+      ignoreMobileResize: true,
+    });
+
+    return () => {
+      smoother.kill();
+    };
+  }, [smooth]);
+
+  return (
+    <div id="smooth-wrapper" ref={wrapperRef}>
+      <div id="smooth-content" ref={contentRef}>
+        {children}
+      </div>
+    </div>
+  );
 }
