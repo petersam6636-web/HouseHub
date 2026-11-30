@@ -130,8 +130,7 @@ export type Product = {
   price: number;
   quantity: number;
 
-  date: string;
-  notes: string | null;
+  product_image: string;
 
   created_at: string;
 };

@@ -8,8 +8,6 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   Clock3,
-  GraduationCap,
-  MapPin,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -254,6 +252,12 @@ function StudentJobsContent() {
       : "/home/students";
   const activeLabel =
     activeFilter === "daily" ? "Daily jobs" : "Part-time jobs";
+  const currentDailyJob = assignedJobs.find(
+    (job) => job.jobType === "daily"
+  );
+  const currentPartTimeJob = assignedJobs.find(
+    (job) => job.jobType === "part-time"
+  );
 
   if (isLoading && !project) {
     return (
@@ -324,7 +328,7 @@ function StudentJobsContent() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.18),transparent_55%)]" />
           <div className="absolute -right-20 -top-24 size-64 rounded-full bg-blue-500/[0.07] blur-3xl" />
 
-          <div className="relative flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-6 lg:p-8">
+          <div className="relative flex flex-col gap-5 p-4 sm:flex-row sm:items-start sm:p-6 lg:p-8">
             <div className="relative size-24 shrink-0 overflow-hidden rounded-3xl border border-blue-400/20 bg-blue-500/10 sm:size-28">
               {student.profile_image ? (
                 <img
@@ -353,42 +357,52 @@ function StudentJobsContent() {
               <h1 className="break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 {student.full_name}
               </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <GraduationCap
-                    size={13}
-                    className="shrink-0 text-blue-400"
-                  />
-                  {project.title}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin
-                    size={13}
-                    className="shrink-0 text-blue-400"
-                  />
-                  {student.location || "Location not provided"}
-                </span>
-              </div>
-            </div>
 
-            <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-white/[0.07] bg-black/20 px-4 py-3">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
-                <BriefcaseBusiness size={17} />
-              </div>
-              <div>
-                <p className="text-[10px] text-slate-500">
-                  Job assignments
-                </p>
-                <p className="text-sm font-bold text-white">
-                  {assignedJobs.length}
-                </p>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {[
+                  {
+                    label: "Current daily job",
+                    job: currentDailyJob,
+                    icon: CalendarDays,
+                    accent:
+                      "border-blue-400/[0.14] bg-blue-500/[0.06] text-blue-300",
+                  },
+                  {
+                    label: "Current part-time job",
+                    job: currentPartTimeJob,
+                    icon: BriefcaseBusiness,
+                    accent:
+                      "border-cyan-400/[0.14] bg-cyan-500/[0.06] text-cyan-300",
+                  },
+                ].map(({ label, job, icon: Icon, accent }) => (
+                  <div
+                    key={label}
+                    className={`min-w-0 rounded-2xl border p-3 ${accent}`}
+                  >
+                    <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide">
+                      <Icon size={12} />
+                      {label}
+                    </p>
+                    <p className="mt-2 truncate text-sm font-semibold text-slate-100">
+                      {job?.jobName ??
+                        (label === "Current daily job"
+                          ? "No daily job assigned"
+                          : "No part-time job assigned")}
+                    </p>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {job
+                        ? `Assigned ${formatDate(job.assignedAt)}`
+                        : "Assignment date unavailable"}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
         <section className="rounded-[24px] border border-white/[0.07] bg-[#0b1424] p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3 sm:p-4">
             <div>
               <h2 className="text-sm font-semibold text-white">
                 {activeLabel}
@@ -408,8 +422,76 @@ function StudentJobsContent() {
           </div>
 
           {visibleJobs.length > 0 ? (
-            <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {visibleJobs.map((job) => (
+            <>
+              <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-white/[0.07] md:block">
+                <table className="w-full min-w-[880px] border-collapse text-left">
+                  <thead className="bg-white/[0.03]">
+                    <tr className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">Job</th>
+                      <th className="px-4 py-3">Type</th>
+                      <th className="px-4 py-3">Assigned</th>
+                      <th className="px-4 py-3">Level · semester</th>
+                      <th className="px-4 py-3">Days</th>
+                      <th className="px-4 py-3">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleJobs.map((job) => (
+                      <tr
+                        key={job.id}
+                        className="border-t border-white/[0.06] transition-colors hover:bg-white/[0.02]"
+                      >
+                        <td className="max-w-64 px-4 py-3">
+                          <p
+                            className="truncate text-xs font-semibold text-slate-200"
+                            title={job.jobName}
+                          >
+                            {job.jobName}
+                          </p>
+                          <p
+                            className="mt-1 truncate text-[10px] text-slate-500"
+                            title={job.description || "No description added"}
+                          >
+                            {job.description || "No description added"}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-medium ${
+                              job.jobType === "daily"
+                                ? "border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-300"
+                                : "border-cyan-400/[0.12] bg-cyan-500/[0.08] text-cyan-300"
+                            }`}
+                          >
+                            {job.jobType === "daily" ? (
+                              <CalendarDays size={11} />
+                            ) : (
+                              <BriefcaseBusiness size={11} />
+                            )}
+                            {job.jobType === "daily" ? "Daily" : "Part-time"}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                          {formatDate(job.assignedAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                          {job.level} · {job.semester}
+                        </td>
+                        <td className="px-4 py-3 text-xs capitalize text-slate-400">
+                          {job.days.join(", ") || "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                          {formatTime(job.startTime)} –{" "}
+                          {formatTime(job.endTime)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-5 grid grid-cols-1 gap-4 md:hidden">
+                {visibleJobs.map((job) => (
                 <article
                   key={job.id}
                   className="min-w-0 rounded-2xl border border-white/[0.07] bg-[#0b1220] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.12)] sm:p-5"
@@ -485,8 +567,9 @@ function StudentJobsContent() {
                     </div>
                   )}
                 </article>
-              ))}
-            </div>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="mt-5 flex min-h-48 flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1220] px-6 py-10 text-center">
               <div className="flex size-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-300">
