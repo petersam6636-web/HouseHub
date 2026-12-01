@@ -974,8 +974,6 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 )}
               </button>
             </div>
-            <PasswordStrengthFeedback password={confirmPassword} />
-
             {confirmPassword.length > 0 && (
               <p
                 className={`mt-2 text-[10px] ${

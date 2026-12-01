@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { isProjectOwnerOrLinkedUser } from "@/lib/projectAccess";
 
 type ProjectPasswordRequest = {
   action?: unknown;
@@ -97,9 +98,8 @@ export async function POST(request: Request) {
 
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id, password")
+    .select("id, password, user_id")
     .eq("id", payload.projectId)
-    .eq("user_id", user.id)
     .maybeSingle();
 
   if (projectError) {
@@ -108,6 +108,22 @@ export async function POST(request: Request) {
   }
 
   if (!project) {
+    return errorResponse("The project could not be found.", 404);
+  }
+
+  let canAccessProject: boolean;
+  try {
+    canAccessProject = await isProjectOwnerOrLinkedUser(
+      supabase,
+      user.id,
+      project.user_id
+    );
+  } catch (error) {
+    console.error("Could not verify linked project access.", error);
+    return errorResponse("Could not verify project access.", 500);
+  }
+
+  if (!canAccessProject) {
     return errorResponse("The project could not be found.", 404);
   }
 

@@ -244,7 +244,6 @@ export default function AuthorizationPasswordGate({
                 className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
                 placeholder="Enter it again"
               />
-              <PasswordStrengthFeedback password={confirmation} />
             </label>
 
             {formError && (

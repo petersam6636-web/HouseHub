@@ -325,7 +325,6 @@ export default function ForgotPasswordPage({
                       required
                       disabled={isSubmitting}
                     />
-                    <PasswordStrengthFeedback password={confirmPassword} />
                   </div>
                 </>
               )}

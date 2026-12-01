@@ -82,6 +82,7 @@ export default function Header() {
   const [projectSearch, setProjectSearch] = useState("");
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
   const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
+  const [isProjectPickerExpanded, setIsProjectPickerExpanded] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
@@ -111,6 +112,10 @@ export default function Header() {
       );
     });
   }, [projectSearch, projects]);
+  const visibleProjects = isProjectPickerExpanded
+    ? filteredProjects
+    : filteredProjects.slice(0, 3);
+  const remainingProjectCount = Math.max(filteredProjects.length - 3, 0);
 
   useEffect(() => {
     const {
@@ -131,6 +136,7 @@ export default function Header() {
     function updatePath(path: string) {
       setCurrentPath(path);
       setQuickAction(null);
+      setIsProjectPickerExpanded(false);
       setProjectSearch("");
       setIsAccountOpen(false);
     }
@@ -177,6 +183,7 @@ export default function Header() {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setQuickAction(null);
+        setIsProjectPickerExpanded(false);
         setIsAccountOpen(false);
       }
     }
@@ -184,6 +191,16 @@ export default function Header() {
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [isAccountOpen, quickAction]);
+
+  useEffect(() => {
+    if (!quickAction) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [quickAction]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -201,11 +218,11 @@ export default function Header() {
 
   async function openProjectPicker(action: QuickAction) {
     setQuickAction(action);
+    setIsProjectPickerExpanded(false);
     setProjectSearch("");
     setProjectLoadError(null);
     setIsAccountOpen(false);
 
-    if (projects.length > 0) return;
     if (!currentUser) {
       setProjectLoadError("Sign in to choose a project.");
       return;
@@ -238,6 +255,7 @@ export default function Header() {
     if (!destination) return;
 
     setQuickAction(null);
+    setIsProjectPickerExpanded(false);
     setProjectSearch("");
     setCurrentPath(destination.split("?")[0]);
     router.push(destination);
@@ -470,17 +488,28 @@ export default function Header() {
 
       {quickAction && (
         <div
-          className="fixed inset-0 z-[100] flex items-start justify-center bg-black/55 px-3 pt-[84px] backdrop-blur-[2px] sm:px-5"
+          className={`fixed inset-0 z-[100] flex overflow-hidden bg-black/65 backdrop-blur-sm ${
+            isProjectPickerExpanded
+              ? "items-center justify-center p-0 sm:p-4"
+              : "items-start justify-center px-3 pb-4 pt-[84px] sm:px-5"
+          }`}
           style={{ animation: "househub-backdrop-in 200ms ease-out both" }}
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setQuickAction(null);
+            if (event.target === event.currentTarget) {
+              setQuickAction(null);
+              setIsProjectPickerExpanded(false);
+            }
           }}
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-picker-title"
-            className="w-full max-w-2xl overflow-hidden rounded-[24px] border border-blue-400/15 bg-[#0B1424] shadow-[0_28px_90px_rgba(0,0,0,0.65)]"
+            className={`flex w-full flex-col overflow-hidden border border-blue-400/15 bg-[#0B1424] shadow-[0_28px_90px_rgba(0,0,0,0.65)] ${
+              isProjectPickerExpanded
+                ? "h-dvh max-w-6xl rounded-none sm:h-[calc(100dvh-2rem)] sm:rounded-[24px]"
+                : "max-h-[calc(100dvh-100px)] max-w-2xl rounded-[24px]"
+            }`}
             style={{ animation: "househub-modal-in 200ms ease-out both" }}
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-5">
@@ -495,20 +524,23 @@ export default function Header() {
                   {actionTitle}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  Search by house, student identity, academic year, or student.
+                  Search by project name, student name, or student identity.
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Close project picker"
-                onClick={() => setQuickAction(null)}
+                onClick={() => {
+                  setQuickAction(null);
+                  setIsProjectPickerExpanded(false);
+                }}
                 className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:text-white"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="p-4 sm:p-5">
+            <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">
               <div className="relative">
                 <Search
                   size={16}
@@ -519,8 +551,8 @@ export default function Header() {
                   type="search"
                   value={projectSearch}
                   onChange={(event) => setProjectSearch(event.target.value)}
-                  placeholder="Search projects or students..."
-                  aria-label="Search projects and students"
+                  placeholder="Search project, student name, or identity..."
+                  aria-label="Search by project, student name, or student identity"
                   className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#060d18] pl-10 pr-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
                 />
               </div>
@@ -535,75 +567,115 @@ export default function Header() {
               )}
 
               {isLoadingProjects ? (
-                <div className="flex min-h-40 items-center justify-center gap-2 text-xs text-slate-400">
+                <div className="flex min-h-40 flex-1 items-center justify-center gap-2 text-xs text-slate-400">
                   <LoaderCircle size={16} className="animate-spin" />
                   Loading your projects...
                 </div>
               ) : filteredProjects.length > 0 ? (
-                <div className="mt-4 max-h-[min(55dvh,460px)] space-y-2 overflow-y-auto pr-1">
-                  {filteredProjects.map((project) => (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onPointerEnter={() => {
-                        const destination = getProjectDestination(
-                          quickAction,
-                          project
-                        );
-                        if (destination) router.prefetch(destination);
-                      }}
-                      onFocus={() => {
-                        const destination = getProjectDestination(
-                          quickAction,
-                          project
-                        );
-                        if (destination) router.prefetch(destination);
-                      }}
-                      onClick={() => openProject(project)}
-                      className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#080E19] p-3 text-left transition hover:border-blue-400/25 hover:bg-blue-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-4 sm:p-4"
-                    >
-                      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-400/15 bg-blue-500/[0.08] sm:size-14">
-                        {project.logo_image ? (
-                          <Image
-                            src={project.logo_image}
-                            alt=""
-                            width={56}
-                            height={56}
-                            unoptimized
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <GraduationCap
-                            size={21}
-                            className="text-blue-300"
-                          />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-white">
-                            {project.title}
+                <div
+                  className={`mt-4 min-h-0 flex-1 overflow-y-auto pr-1 ${
+                    isProjectPickerExpanded
+                      ? "grid grid-cols-1 content-start gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                      : "space-y-2"
+                  }`}
+                >
+                  {visibleProjects.map((project) => {
+                    const query = projectSearch.trim().toLowerCase();
+                    const matchingStudents = query
+                      ? project.students.filter((student) =>
+                          [
+                            student.full_name,
+                            student.index_number ?? "",
+                          ].some((value) =>
+                            value.toLowerCase().includes(query)
+                          )
+                        )
+                      : [];
+
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        onPointerEnter={() => {
+                          const destination = getProjectDestination(
+                            quickAction,
+                            project
+                          );
+                          if (destination) router.prefetch(destination);
+                        }}
+                        onFocus={() => {
+                          const destination = getProjectDestination(
+                            quickAction,
+                            project
+                          );
+                          if (destination) router.prefetch(destination);
+                        }}
+                        onClick={() => openProject(project)}
+                        className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#080E19] p-3 text-left transition hover:border-blue-400/25 hover:bg-blue-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-4 sm:p-4"
+                      >
+                        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-400/15 bg-blue-500/[0.08] sm:size-14">
+                          {project.logo_image ? (
+                            <Image
+                              src={project.logo_image}
+                              alt=""
+                              width={56}
+                              height={56}
+                              unoptimized
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <GraduationCap
+                              size={21}
+                              className="text-blue-300"
+                            />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-white">
+                              {project.title}
+                            </span>
+                            <span className="rounded-full border border-blue-400/10 bg-blue-500/[0.06] px-2 py-0.5 text-[10px] font-medium text-blue-200">
+                              {project.academic_year}
+                            </span>
                           </span>
-                          <span className="rounded-full border border-blue-400/10 bg-blue-500/[0.06] px-2 py-0.5 text-[10px] font-medium text-blue-200">
-                            {project.academic_year}
+                          <span className="mt-1 block truncate text-xs text-slate-300">
+                            {project.school_name}
+                          </span>
+                          <span className="mt-1 block truncate text-[10px] text-slate-500">
+                            {matchingStudents.length > 0
+                              ? `Student match · ${matchingStudents
+                                  .slice(0, 2)
+                                  .map(
+                                    (student) =>
+                                      `${student.full_name}${
+                                        student.index_number
+                                          ? ` (${student.index_number})`
+                                          : ""
+                                      }`
+                                  )
+                                  .join(", ")}${
+                                  matchingStudents.length > 2
+                                    ? ` +${matchingStudents.length - 2} more`
+                                    : ""
+                                }`
+                              : `Student identity · ${project.students.length} ${
+                                  project.students.length === 1
+                                    ? "student"
+                                    : "students"
+                                }`}
                           </span>
                         </span>
-                        <span className="mt-1 block truncate text-xs text-slate-300">
-                          {project.school_name}
-                        </span>
-                        <span className="mt-1 block truncate text-[10px] text-slate-500">
-                          Student identity · {project.students.length} students
-                        </span>
-                      </span>
-                      <ArrowRight
-                        size={16}
-                        className="shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-blue-300"
-                      />
-                    </button>
-                  ))}
+                        <ArrowRight
+                          size={16}
+                          className="shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-blue-300"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
-                <div className="flex min-h-40 flex-col items-center justify-center px-4 text-center">
+                <div className="flex min-h-40 flex-1 flex-col items-center justify-center px-4 text-center">
                   <Search size={20} className="text-slate-600" />
                   <p className="mt-3 text-sm font-medium text-slate-300">
                     {projects.length === 0
@@ -617,6 +689,20 @@ export default function Header() {
                   </p>
                 </div>
               )}
+
+              {!isProjectPickerExpanded &&
+                !isLoadingProjects &&
+                remainingProjectCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsProjectPickerExpanded(true)}
+                    className="mt-3 inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-blue-400/15 bg-blue-500/[0.06] px-4 text-xs font-semibold text-blue-200 transition hover:border-blue-400/30 hover:bg-blue-500/[0.11]"
+                  >
+                    View {remainingProjectCount} more{" "}
+                    {remainingProjectCount === 1 ? "project" : "projects"}
+                    <ArrowRight size={14} />
+                  </button>
+                )}
             </div>
           </section>
         </div>

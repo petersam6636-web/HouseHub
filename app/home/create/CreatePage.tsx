@@ -807,9 +807,6 @@ export default function CreateProject() {
                             )}
                           </button>
                         </div>
-                        <PasswordStrengthFeedback
-                          password={confirmPassword}
-                        />
                         {confirmPassword && (
                           <p
                             className={`mt-1.5 text-[10px] ${
