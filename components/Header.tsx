@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -56,12 +56,14 @@ function getInitials(name: string) {
 
 export default function Header() {
   const router = useRouter();
-  const pathname = usePathname();
   const { projects, setProjects, setAuthenticatedId } = useApp();
   const [authState, setAuthState] = useState<HeaderAuthState>({
     isResolved: false,
     user: null,
   });
+  const [currentPath, setCurrentPath] = useState(() =>
+    typeof window === "undefined" ? "" : window.location.pathname
+  );
   const [quickAction, setQuickAction] = useState<QuickAction | null>(null);
   const [projectSearch, setProjectSearch] = useState("");
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
@@ -110,6 +112,50 @@ export default function Header() {
 
     return () => subscription.unsubscribe();
   }, [setAuthenticatedId]);
+
+  useEffect(() => {
+    function updatePath(path: string) {
+      setCurrentPath(path);
+      setQuickAction(null);
+      setProjectSearch("");
+      setIsAccountOpen(false);
+    }
+
+    function handlePopState() {
+      updatePath(window.location.pathname);
+    }
+
+    function handleInternalLinkClick(event: MouseEvent) {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+
+      const destination = new URL(anchor.href, window.location.origin);
+      if (destination.origin === window.location.origin) {
+        updatePath(destination.pathname);
+      }
+    }
+
+    window.addEventListener("popstate", handlePopState);
+    document.addEventListener("click", handleInternalLinkClick);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      document.removeEventListener("click", handleInternalLinkClick);
+    };
+  }, []);
 
   useEffect(() => {
     if (!quickAction && !isAccountOpen) return;
@@ -167,23 +213,29 @@ export default function Header() {
 
   function isActive(action: QuickAction) {
     if (action === "Students") {
-      return pathname.endsWith("/students") || pathname === "/home/students";
+      return currentPath.endsWith("/students") || currentPath === "/home/students";
     }
-    if (action === "Jobs") return pathname === "/home/jobs";
-    return pathname === "/home/wholemessage";
+    if (action === "Jobs") return currentPath === "/home/jobs";
+    return currentPath === "/home/wholemessage";
   }
 
   function openProject(project: ProjectWithRelations) {
+    let destination: string;
+
     if (quickAction === "Students") {
-      router.push(`/home/${project.id}/students?id=${project.id}`);
+      destination = `/home/${project.id}/students?id=${project.id}`;
     } else if (quickAction === "Jobs") {
-      router.push(`/home/jobs?id=${project.id}`);
+      destination = `/home/jobs?id=${project.id}`;
     } else if (quickAction === "Transactions") {
-      router.push(`/home/wholemessage?projectId=${project.id}`);
+      destination = `/home/wholemessage?projectId=${project.id}`;
+    } else {
+      return;
     }
 
     setQuickAction(null);
     setProjectSearch("");
+    setCurrentPath(destination.split("?")[0]);
+    router.push(destination);
   }
 
   const actionTitle =
