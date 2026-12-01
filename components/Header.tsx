@@ -368,7 +368,10 @@ export default function Header() {
           )}
 
           {showAuthenticatedNavigation && currentUser ? (
-            <div ref={accountMenuRef} className="relative shrink-0">
+            <div
+              ref={accountMenuRef}
+              className="relative hidden shrink-0 md:block"
+            >
               <button
                 type="button"
                 aria-label="Open account menu"

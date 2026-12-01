@@ -90,6 +90,11 @@ const initialFormData: StudentFormData = {
   password: "",
 };
 
+function isValidOptionalEmail(email: string) {
+  const value = email.trim();
+  return value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 const initialImages: StudentImages = {
   profile_image: null,
   nhi_image: null,
@@ -434,6 +439,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
 
     if (step === 1) {
       return (
+        isValidOptionalEmail(formData.email_address) &&
         isStrongPassword(formData.password) &&
         isStrongPassword(confirmPassword) &&
         formData.password === confirmPassword
@@ -469,6 +475,14 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
   }, [step, formData, images, confirmPassword]);
 
   const nextStep = () => {
+    if (step === 1 && !isValidOptionalEmail(formData.email_address)) {
+      setToast({
+        type: "error",
+        message: "Enter a valid email address or leave the field blank.",
+      });
+      return;
+    }
+
     if (step === 1 && !isStrongPassword(formData.password)) {
       setToast({
         type: "error",
@@ -867,6 +881,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
               />
               <input
                 type="email"
+                autoComplete="email"
                 value={formData.email_address}
                 onChange={(event) =>
                   updateField("email_address", event.target.value)
@@ -917,6 +932,20 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
             <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
               {PASSWORD_REQUIREMENTS}
             </p>
+            {formData.password.length > 0 && (
+              <p
+                aria-live="polite"
+                className={`mt-1 text-[10px] font-medium ${
+                  isStrongPassword(formData.password)
+                    ? "text-emerald-300"
+                    : "text-rose-300"
+                }`}
+              >
+                {isStrongPassword(formData.password)
+                  ? "Strong password"
+                  : "Weak password — add the required characters above."}
+              </p>
+            )}
           </Field>
 
           <Field label="Confirm security password">
@@ -1120,9 +1149,15 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
           <Field label="NHI number">
             <input
               required
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               value={formData.nhi_number}
               onChange={(event) =>
-                updateField("nhi_number", event.target.value)
+                updateField(
+                  "nhi_number",
+                  event.target.value.replace(/\D/g, "")
+                )
               }
               placeholder="Enter NHI number"
               className={inputClass}
