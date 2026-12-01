@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,14 +10,10 @@ import {
   Wallet,
   ClipboardCheck,
   MessageCircle,
-  LogOut,
-  X,
-  UserRound,
   Settings,
 } from "lucide-react";
 
 import AuthEntryButton from "@/components/AuthEntryButton";
-import SignOutConfirmation from "@/components/SignOutConfirmation";
 import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
@@ -62,7 +57,6 @@ export default function Header() {
     isResolved: false,
     user: null,
   });
-  const [accountOpen, setAccountOpen] = useState(false);
   const [currentPath, setCurrentPath] = useState("");
   const [mobilePopup, setMobilePopup] = useState<string | null>(null);
 
@@ -105,7 +99,6 @@ export default function Header() {
 
     function handleRouteChange() {
       setCurrentPath(window.location.pathname);
-      setAccountOpen(false);
       setMobilePopup(null);
     }
 
@@ -115,23 +108,6 @@ export default function Header() {
       window.removeEventListener("popstate", handleRouteChange);
     };
   }, []);
-
-  useEffect(() => {
-    if (!accountOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setAccountOpen(false);
-    }
-
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [accountOpen]);
 
   // Subscribe once and use the initial session event to set the header state.
   useEffect(() => {
@@ -162,8 +138,6 @@ export default function Header() {
     authResolved && currentLoginUser !== null;
   const showGetStarted =
     authResolved && currentLoginUser === null;
-  const showSettingsAccountButton =
-    showAuthenticatedNavigation && currentPath === "/home/settings";
 
   function isActive(path: string) {
     if (path === "/home") {
@@ -184,7 +158,6 @@ export default function Header() {
   }
 
   return (
-    <>
     <header className="sticky top-0 z-50 h-[72px] w-full border-b border-white/[0.06] bg-[#05070D]/95 shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl">
       <div className="h-full w-full px-2 sm:px-4 lg:px-8">
         <div className="mx-auto h-full w-full max-w-6xl">
@@ -389,91 +362,5 @@ export default function Header() {
         </div>
       </div>
     </header>
-
-    {showSettingsAccountButton &&
-      typeof document !== "undefined" &&
-      createPortal(
-        <>
-          <button
-            type="button"
-            onClick={() => setAccountOpen(true)}
-            aria-label="Open account menu"
-            aria-expanded={accountOpen}
-            className="fixed bottom-5 right-5 z-[1050] flex size-14 items-center justify-center rounded-2xl border border-blue-300/30 bg-gradient-to-br from-blue-500 to-blue-700 text-blue-50 shadow-[0_12px_35px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.08] transition hover:-translate-y-0.5 hover:from-blue-400 hover:to-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7"
-          >
-            <UserRound size={22} strokeWidth={2.2} />
-          </button>
-
-          {accountOpen && (
-            <div
-              className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                  setAccountOpen(false);
-                }
-              }}
-            >
-              <section
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="account-menu-title"
-                className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0B1424] text-white shadow-[0_28px_100px_rgba(0,0,0,0.7)]"
-              >
-                <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
-                  <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
-                    <UserRound size={14} />
-                    <h2 id="account-menu-title">Your account</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setAccountOpen(false)}
-                    aria-label="Close account menu"
-                    className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 text-slate-400 transition hover:text-white"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-4 p-5">
-                <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/[0.1] text-blue-200">
-                  <UserRound size={23} strokeWidth={1.8} />
-                </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">
-                      {currentLoginUser?.name}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-slate-400">
-                      {currentLoginUser?.email || "HouseHub account"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 border-t border-white/[0.07] p-4">
-                  <Link
-                    href="/home/settings"
-                    onClick={() => {
-                      setCurrentPath("/home/settings");
-                      setAccountOpen(false);
-                    }}
-                    className="flex min-h-11 items-center justify-between rounded-xl border border-blue-400/15 bg-blue-500/[0.07] px-3.5 text-sm font-medium text-blue-100 transition hover:border-blue-400/25 hover:bg-blue-500/[0.12]"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Settings size={16} />
-                      Settings
-                    </span>
-                    <ArrowRight size={15} className="text-blue-300" />
-                  </Link>
-                  <SignOutConfirmation className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-medium text-slate-300 transition hover:bg-red-500/[0.08] hover:text-red-300">
-                    <LogOut size={16} />
-                    Sign out
-                  </SignOutConfirmation>
-                </div>
-              </section>
-            </div>
-          )}
-        </>,
-        document.body
-      )}
-    </>
   );
 }
