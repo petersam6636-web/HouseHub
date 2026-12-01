@@ -14,10 +14,10 @@ export default function HouseHubLinkQR({
   const linkUrl = useMemo(() => {
     if (!userId || typeof window === "undefined") return "";
 
-    const url = new URL("/home/link/anmate", window.location.origin);
-    url.searchParams.set("id", userId);
-
-    return url.toString();
+    return new URL(
+      `/home/link/${encodeURIComponent(userId)}`,
+      window.location.origin
+    ).toString();
   }, [userId]);
 
   if (!userId || !linkUrl) {

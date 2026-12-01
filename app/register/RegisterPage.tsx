@@ -12,6 +12,14 @@ import { supabase } from "@/lib/supabase-client";
 type AuthMode = "signin" | "signup";
 type PendingAction = "email" | null;
 
+function getPostAuthPath() {
+  const nextPath = new URLSearchParams(window.location.search).get("next");
+
+  return nextPath && /^\/home\/link\/[a-z0-9-]+$/i.test(nextPath)
+    ? nextPath
+    : "/home";
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   const pageRef = useRef<HTMLElement>(null);
@@ -35,6 +43,8 @@ export default function RegisterPage() {
     setFeedback("");
 
     try {
+      const postAuthPath = getPostAuthPath();
+
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
@@ -42,7 +52,7 @@ export default function RegisterPage() {
           return;
         }
 
-        router.replace("/home");
+        router.replace(postAuthPath);
         return;
       }
 
@@ -51,7 +61,7 @@ export default function RegisterPage() {
         password,
         options: {
           emailRedirectTo: new URL(
-            "/home",
+            postAuthPath,
             window.location.origin
           ).toString(),
         },
@@ -63,12 +73,14 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        router.replace("/home");
+        router.replace(postAuthPath);
         return;
       }
 
       setFeedbackType("success");
-      setFeedback("Check your email for a confirmation link. After confirming, sign in here to continue.");
+      setFeedback(
+        "Check your email for a confirmation link. After confirming, you will return to finish connecting your account."
+      );
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to complete your request.");
     } finally {
