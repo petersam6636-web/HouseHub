@@ -111,7 +111,7 @@ export default function AuthorizationPasswordGate({
     setFormError(null);
 
     if (password.length < 8) {
-      setFormError("Use at least 8 characters for your authorization password.");
+      setFormError("Use at least 8 characters for your link password.");
       return;
     }
     if (password !== confirmation) {
@@ -190,11 +190,11 @@ export default function AuthorizationPasswordGate({
             ? "Checking your security"
             : state === "error"
               ? "Security check unavailable"
-              : "Create your authorization password"}
+              : "Create your link password"}
         </h1>
         <p className="mt-3 text-center text-sm leading-6 text-slate-400">
           {state === "setup"
-            ? "Set a private password to approve account links and protect access to your projects. You will only need to create it once."
+            ? "Create a password used only to approve account links. It is separate from any password used to access or change data inside a project."
             : state === "error"
               ? "We need to confirm your security settings before continuing."
               : "Please wait while we check your account."}
@@ -203,7 +203,7 @@ export default function AuthorizationPasswordGate({
         {state === "setup" && (
           <form onSubmit={handleSavePassword} className="mt-6 space-y-4">
             <label className="block text-left text-xs font-medium text-slate-300">
-              Authorization password
+              Link authorization password
               <input
                 type="password"
                 autoComplete="new-password"
@@ -217,7 +217,7 @@ export default function AuthorizationPasswordGate({
               />
             </label>
             <label className="block text-left text-xs font-medium text-slate-300">
-              Confirm authorization password
+              Confirm link authorization password
               <input
                 type="password"
                 autoComplete="new-password"
@@ -246,7 +246,7 @@ export default function AuthorizationPasswordGate({
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
             >
               <ShieldCheck size={17} />
-              {isSaving ? "Saving securely..." : "Save authorization password"}
+              {isSaving ? "Saving securely..." : "Save link password"}
             </button>
           </form>
         )}

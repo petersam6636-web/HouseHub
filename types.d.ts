@@ -207,6 +207,17 @@ export type LinkUser = {
   block: boolean;
   created_at: string
 }
+
+export type Exact = {
+  id: string;
+  project_id: string;
+  student_id: string;
+  exact_image: string;
+  date: string;
+  housemaster_name: string;
+  message: string;
+  created_at: string
+}
 // Project has many students and jobs
 export type ProjectWithRelations = {
   id: string;

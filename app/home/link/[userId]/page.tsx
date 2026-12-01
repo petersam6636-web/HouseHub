@@ -7,7 +7,10 @@ type LinkAnimationPageProps = {
   searchParams: Promise<{ id?: string | string[] }>;
 };
 
-export default function LinkAnimationPage({ params }: LinkAnimationPageProps) {
+export default function LinkAnimationPage({
+  params,
+  searchParams,
+}: LinkAnimationPageProps) {
   return (
     <>
       <Header />

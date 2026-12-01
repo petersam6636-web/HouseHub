@@ -264,7 +264,7 @@ export default function LinkAnimationFlow({
             : isError
               ? errorMessage
               : status === "authorizing"
-                ? "Enter your authorization password to approve this account link."
+              ? "Enter your link password to approve this account link. This is separate from the password for any individual project."
               : status === "checking"
                 ? "Checking your sign-in before securely connecting accounts."
                 : "Saving your secure account link. This usually takes a few seconds."}
@@ -273,7 +273,7 @@ export default function LinkAnimationFlow({
         {status === "authorizing" && (
           <form onSubmit={handleAuthorize} className="mt-7 space-y-4">
             <label className="block text-left text-xs font-medium text-slate-300">
-              Authorization password
+              Link authorization password
               <input
                 type="password"
                 autoComplete="current-password"
@@ -282,7 +282,7 @@ export default function LinkAnimationFlow({
                 required
                 disabled={isVerifying}
                 className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
-                placeholder="Enter your authorization password"
+                placeholder="Enter your link password"
               />
             </label>
             {authorizationError && (
