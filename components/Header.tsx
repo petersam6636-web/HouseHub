@@ -1,123 +1,105 @@
-
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
-  House,
-  Wallet,
-  ClipboardCheck,
-  MessageCircle,
+  BriefcaseBusiness,
+  ChevronDown,
+  GraduationCap,
+  LoaderCircle,
+  LogOut,
+  Receipt,
+  Search,
   Settings,
+  Users,
+  X,
 } from "lucide-react";
 
 import AuthEntryButton from "@/components/AuthEntryButton";
+import SignOutConfirmation from "@/components/SignOutConfirmation";
 import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
+import { fetchProjectsForUser, getErrorMessage } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
+import type { ProjectWithRelations } from "@/types";
 
 type HeaderAuthState = {
   isResolved: boolean;
   user: AccountProfile | null;
 };
 
-const navigation = [
-  {
-    name: "Home",
-    path: "/home",
-    icon: House,
-  },
-  {
-    name: "Amount",
-    path: "/home/amount",
-    icon: Wallet,
-  },
-  {
-    name: "Duties",
-    path: "/home/duties",
-    icon: ClipboardCheck,
-  },
-  {
-    name: "Chat",
-    path: "/home/chat",
-    icon: MessageCircle,
-  },
-  {
-    name: "Settings",
-    path: "/home/settings",
-    icon: Settings,
-  },
+type QuickAction = "Students" | "Jobs" | "Transactions";
+
+const navigation: {
+  name: QuickAction;
+  icon: typeof Users;
+}[] = [
+  { name: "Students", icon: Users },
+  { name: "Jobs", icon: BriefcaseBusiness },
+  { name: "Transactions", icon: Receipt },
 ];
 
+function getInitials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "U"
+  );
+}
+
 export default function Header() {
-  const { setAuthenticatedId } = useApp();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { projects, setProjects, setAuthenticatedId } = useApp();
   const [authState, setAuthState] = useState<HeaderAuthState>({
     isResolved: false,
     user: null,
   });
-  const [currentPath, setCurrentPath] = useState("");
-  const [mobilePopup, setMobilePopup] = useState<string | null>(null);
+  const [quickAction, setQuickAction] = useState<QuickAction | null>(null);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+  const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
-  const popupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentUser = authState.user;
+  const showAuthenticatedNavigation =
+    authState.isResolved && currentUser !== null;
+  const showGetStarted = authState.isResolved && currentUser === null;
 
-  // Clear the popup timer.
-  function clearPopupTimer() {
-    if (popupTimer.current) {
-      clearTimeout(popupTimer.current);
-      popupTimer.current = null;
-    }
-  }
+  const filteredProjects = useMemo(() => {
+    const query = projectSearch.trim().toLowerCase();
+    if (!query) return projects;
 
-  // Show the mobile navigation popup.
-  function showMobilePopup(name: string) {
-    clearPopupTimer();
-    setMobilePopup(name);
-  }
+    return projects.filter((project) => {
+      const projectFields = [
+        project.title,
+        project.school_name,
+        project.academic_year,
+        project.location ?? "",
+      ];
+      const studentFields = project.students.flatMap((student) => [
+        student.full_name,
+        student.index_number ?? "",
+      ]);
 
-  // Hide the popup after one second.
-  function schedulePopupClose() {
-    clearPopupTimer();
+      return [...projectFields, ...studentFields].some((value) =>
+        value.toLowerCase().includes(query)
+      );
+    });
+  }, [projectSearch, projects]);
 
-    popupTimer.current = setTimeout(() => {
-      setMobilePopup(null);
-      popupTimer.current = null;
-    }, 1000);
-  }
-
-  // Close popup when component unmounts.
   useEffect(() => {
-    return () => {
-      clearPopupTimer();
-    };
-  }, []);
-
-  // Track browser navigation.
-  useEffect(() => {
-    setCurrentPath(window.location.pathname);
-
-    function handleRouteChange() {
-      setCurrentPath(window.location.pathname);
-      setMobilePopup(null);
-    }
-
-    window.addEventListener("popstate", handleRouteChange);
-
-    return () => {
-      window.removeEventListener("popstate", handleRouteChange);
-    };
-  }, []);
-
-  // Subscribe once and use the initial session event to set the header state.
-  useEffect(() => {
-    let mounted = true;
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-
       const user = session?.user ?? null;
       setAuthenticatedId(user?.id ?? null);
       setAuthState({
@@ -126,241 +108,432 @@ export default function Header() {
       });
     });
 
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, [setAuthenticatedId]);
 
-  const authResolved = authState.isResolved;
-  const currentLoginUser = authState.user;
-  const showAuthenticatedNavigation =
-    authResolved && currentLoginUser !== null;
-  const showGetStarted =
-    authResolved && currentLoginUser === null;
+  useEffect(() => {
+    if (!quickAction && !isAccountOpen) return;
 
-  function isActive(path: string) {
-    if (path === "/home") {
-      return (
-        currentPath === "/home" ||
-        currentPath === "/home/create" ||
-        currentPath === "/home/project" ||
-        /^\/home\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          currentPath
-        )
-      );
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setQuickAction(null);
+        setIsAccountOpen(false);
+      }
     }
 
-    return (
-      currentPath === path ||
-      currentPath.startsWith(`${path}/`)
-    );
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isAccountOpen, quickAction]);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target as Node)
+      ) {
+        setIsAccountOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  async function openProjectPicker(action: QuickAction) {
+    setQuickAction(action);
+    setProjectSearch("");
+    setProjectLoadError(null);
+    setIsAccountOpen(false);
+
+    if (projects.length > 0) return;
+    if (!currentUser) {
+      setProjectLoadError("Sign in to choose a project.");
+      return;
+    }
+
+    setIsLoadingProjects(true);
+    try {
+      const loadedProjects = await fetchProjectsForUser(currentUser.id);
+      setProjects(loadedProjects);
+    } catch (error) {
+      console.error("Unable to load projects for header navigation.", error);
+      setProjectLoadError(
+        getErrorMessage(error, "Unable to load your projects.")
+      );
+    } finally {
+      setIsLoadingProjects(false);
+    }
   }
 
+  function isActive(action: QuickAction) {
+    if (action === "Students") {
+      return pathname.endsWith("/students") || pathname === "/home/students";
+    }
+    if (action === "Jobs") return pathname === "/home/jobs";
+    return pathname === "/home/wholemessage";
+  }
+
+  function openProject(project: ProjectWithRelations) {
+    if (quickAction === "Students") {
+      router.push(`/home/${project.id}/students?id=${project.id}`);
+    } else if (quickAction === "Jobs") {
+      router.push(`/home/jobs?id=${project.id}`);
+    } else if (quickAction === "Transactions") {
+      router.push(`/home/wholemessage?projectId=${project.id}`);
+    }
+
+    setQuickAction(null);
+    setProjectSearch("");
+  }
+
+  const actionTitle =
+    quickAction === "Students"
+      ? "Choose a project to view students"
+      : quickAction === "Jobs"
+        ? "Choose a project to manage jobs"
+        : "Choose a project to view transactions";
+
   return (
-    <header className="sticky top-0 z-50 h-[72px] w-full border-b border-white/[0.06] bg-[#05070D]/95 shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-      <div className="h-full w-full px-2 sm:px-4 lg:px-8">
-        <div className="mx-auto h-full w-full max-w-6xl">
-          {/* Same header height on every device */}
-          <div className="flex h-full items-center justify-between gap-1.5 sm:gap-3 md:gap-5">
-            {/* LEFT: HouseHub brand */}
-            <Link
-              href="/home"
-              onClick={() => {
-                setCurrentPath("/home");
-                setMobilePopup(null);
-                clearPopupTimer();
-              }}
-              className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5"
+    <>
+      <header className="sticky top-0 z-50 h-[72px] w-full border-b border-white/[0.06] bg-[#05070D]/95 shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+        <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4 lg:px-8">
+          <Link
+            href="/home"
+            className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-blue-400/20 bg-[#05070D] shadow-[0_4px_16px_rgba(37,99,235,0.3)] sm:size-10 sm:rounded-xl">
+              <Image
+                src="/househub_logo.png"
+                alt=""
+                width={40}
+                height={40}
+                className="size-full object-contain"
+              />
+            </span>
+            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-white sm:text-lg">
+              House<span className="text-blue-400">Hub</span>
+            </span>
+          </Link>
+
+          {showAuthenticatedNavigation ? (
+            <nav
+              aria-label="Main navigation"
+              className="flex shrink-0 items-center gap-0.5 sm:gap-1"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-blue-400/20 bg-[#05070D] shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-transform duration-300 hover:scale-105 sm:h-10 sm:w-10 sm:rounded-xl">
-                <Image
-                  src="/househub_logo.png"
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="h-full w-full object-contain"
+              {navigation.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.name);
+                const className = `group flex items-center justify-center rounded-xl text-slate-400 transition-colors duration-200 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  active ? "bg-blue-600/15 text-blue-300" : ""
+                }`;
+
+                return (
+                  <button
+                    key={item.name}
+                    type="button"
+                    aria-label={item.name}
+                    aria-haspopup="dialog"
+                    aria-expanded={quickAction === item.name}
+                    onClick={() => void openProjectPicker(item.name)}
+                    className={`${className} size-9 sm:hidden`}
+                  >
+                    <Icon size={18} />
+                  </button>
+                );
+              })}
+
+              {navigation.map((item) => (
+                <button
+                  key={`${item.name}-tablet`}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={quickAction === item.name}
+                  onClick={() => void openProjectPicker(item.name)}
+                  className={`hidden whitespace-nowrap rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:block md:hidden sm:px-2.5 sm:text-xs ${
+                    isActive(item.name)
+                      ? "bg-blue-600/15 text-blue-300"
+                      : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                  }`}
+                >
+                  {item.name}
+                </button>
+              ))}
+
+              {navigation.map((item) => (
+                <button
+                  key={`${item.name}-desktop`}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={quickAction === item.name}
+                  onClick={() => void openProjectPicker(item.name)}
+                  className={`hidden whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:block lg:px-4 ${
+                    isActive(item.name)
+                      ? "bg-blue-600/15 text-blue-300"
+                      : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                  }`}
+                >
+                  {item.name}
+                </button>
+              ))}
+
+              <Link
+                href="/home/settings"
+                aria-label="Settings"
+                title="Settings"
+                className="flex size-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/[0.05] hover:text-white sm:ml-1 md:hidden"
+              >
+                <Settings size={18} />
+              </Link>
+            </nav>
+          ) : showGetStarted ? (
+            <AuthEntryButton
+              ariaLabel="Get started with HouseHub"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-[11px] font-semibold text-white transition hover:bg-blue-500 sm:min-h-10 sm:px-4 sm:text-xs"
+            >
+              Get started
+              <ArrowRight size={13} />
+            </AuthEntryButton>
+          ) : (
+            <span aria-hidden="true" className="h-9 w-8 shrink-0" />
+          )}
+
+          {showAuthenticatedNavigation && currentUser ? (
+            <div ref={accountMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                aria-label="Open account menu"
+                aria-haspopup="menu"
+                aria-expanded={isAccountOpen}
+                onClick={() => {
+                  setIsAccountOpen((open) => !open);
+                  setQuickAction(null);
+                }}
+                className="flex items-center gap-2 rounded-xl p-1 text-left transition hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-2 sm:py-1.5"
+              >
+                {currentUser.avatar ? (
+                  <Image
+                    src={currentUser.avatar}
+                    alt=""
+                    width={36}
+                    height={36}
+                    unoptimized
+                    className="size-8 rounded-full border border-blue-400/25 object-cover sm:size-9"
+                  />
+                ) : (
+                  <span className="flex size-8 items-center justify-center rounded-full border border-blue-400/25 bg-blue-500/15 text-[10px] font-bold text-blue-200 sm:size-9">
+                    {getInitials(currentUser.name)}
+                  </span>
+                )}
+                <span className="hidden max-w-40 flex-col sm:flex">
+                  <span className="truncate text-xs font-semibold text-slate-100">
+                    {currentUser.name}
+                  </span>
+                  <span className="max-w-40 truncate text-[10px] text-slate-500">
+                    {currentUser.email}
+                  </span>
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`hidden text-slate-500 transition-transform sm:block ${
+                    isAccountOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              <div
+                role="menu"
+                aria-label="Account options"
+                className={`absolute right-0 top-full z-[70] mt-2 w-72 origin-top-right rounded-2xl border border-white/[0.08] bg-[#0B1424] p-2 shadow-[0_18px_55px_rgba(0,0,0,0.55)] transition-all duration-200 ease-out ${
+                  isAccountOpen
+                    ? "visible translate-y-0 scale-100 opacity-100"
+                    : "invisible -translate-y-1 scale-[0.98] opacity-0"
+                }`}
+              >
+                <div className="flex items-center gap-3 border-b border-white/[0.06] px-3 py-3">
+                  {currentUser.avatar ? (
+                    <Image
+                      src={currentUser.avatar}
+                      alt=""
+                      width={40}
+                      height={40}
+                      unoptimized
+                      className="size-10 rounded-full border border-blue-400/20 object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-10 items-center justify-center rounded-full border border-blue-400/20 bg-blue-500/15 text-xs font-bold text-blue-200">
+                      {getInitials(currentUser.name)}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-white">
+                      {currentUser.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-slate-500">
+                      {currentUser.email}
+                    </span>
+                  </span>
+                </div>
+                <Link
+                  href="/home/settings"
+                  role="menuitem"
+                  onClick={() => setIsAccountOpen(false)}
+                  className="mt-2 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05] hover:text-white"
+                >
+                  <Settings size={16} className="text-blue-300" />
+                  Account settings
+                </Link>
+                <SignOutConfirmation
+                  redirectTo="/home"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-red-500/[0.08] hover:text-red-200"
+                >
+                  <LogOut size={16} className="text-red-300" />
+                  Sign out
+                </SignOutConfirmation>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </header>
+
+      {quickAction && (
+        <div
+          className="fixed inset-0 z-[100] flex items-start justify-center bg-black/55 px-3 pt-[84px] backdrop-blur-[2px] sm:px-5"
+          style={{ animation: "househub-backdrop-in 200ms ease-out both" }}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setQuickAction(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-picker-title"
+            className="w-full max-w-2xl overflow-hidden rounded-[24px] border border-blue-400/15 bg-[#0B1424] shadow-[0_28px_90px_rgba(0,0,0,0.65)]"
+            style={{ animation: "househub-modal-in 200ms ease-out both" }}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-5">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
+                  {quickAction}
+                </p>
+                <h2
+                  id="project-picker-title"
+                  className="mt-1 text-base font-semibold text-white sm:text-lg"
+                >
+                  {actionTitle}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Search by house, student identity, academic year, or student.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close project picker"
+                onClick={() => setQuickAction(null)}
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:text-white"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5">
+              <div className="relative">
+                <Search
+                  size={16}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  autoFocus
+                  type="search"
+                  value={projectSearch}
+                  onChange={(event) => setProjectSearch(event.target.value)}
+                  placeholder="Search projects or students..."
+                  aria-label="Search projects and students"
+                  className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#060d18] pl-10 pr-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
                 />
               </div>
 
-              <span className="whitespace-nowrap text-[15px] font-bold tracking-tight text-white sm:text-lg md:text-xl">
-                House<span className="text-blue-400">Hub</span>
-              </span>
-            </Link>
-
-            {/* MOBILE: Icons only below sm */}
-            {showAuthenticatedNavigation ? (
-            <nav className="flex shrink-0 items-center gap-0.5 sm:hidden">
-              {navigation.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.path);
-                const popupOpen = mobilePopup === item.name;
-
-                return (
-                  <div
-                    key={item.name}
-                    className="relative"
-                    onMouseEnter={() => showMobilePopup(item.name)}
-                    onMouseLeave={schedulePopupClose}
-                  >
-                    <Link
-                      href={item.path}
-                      aria-label={item.name}
-                      aria-expanded={popupOpen}
-                      onClick={() => {
-                        setCurrentPath(item.path);
-                        showMobilePopup(item.name);
-                        schedulePopupClose();
-                      }}
-                      className={`group relative flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ${
-                        active
-                          ? "bg-blue-500/15 text-blue-400"
-                          : "text-slate-500 hover:bg-white/[0.05] hover:text-slate-200"
-                      }`}
-                    >
-                      <Icon
-                        size={19}
-                        strokeWidth={active ? 2.5 : 2}
-                        className={`transition-transform duration-200 ${
-                          active
-                            ? "scale-110"
-                            : "group-hover:scale-110"
-                        }`}
-                      />
-
-                      {active && (
-                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                      )}
-                    </Link>
-
-                    {/* Compact icon + name popup */}
-                    <div
-                      className={`pointer-events-none absolute right-0 top-[calc(100%+8px)] z-[60] w-32 origin-top-right transition-all duration-150 ${
-                        popupOpen
-                          ? "visible translate-y-0 scale-100 opacity-100"
-                          : "invisible -translate-y-1 scale-95 opacity-0"
-                      }`}
-                    >
-                      <div className="relative flex items-center gap-2.5 rounded-xl border border-blue-500/20 bg-[#101827] px-3 py-2.5 shadow-[0_12px_35px_rgba(0,0,0,0.55)]">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400">
-                          <Icon size={16} strokeWidth={2.3} />
-                        </div>
-
-                        <span className="truncate text-xs font-semibold text-slate-100">
-                          {item.name}
-                        </span>
-
-                        {/* Popup arrow */}
-                        <span className="absolute -top-1 right-3 h-2 w-2 rotate-45 border-l border-t border-blue-500/20 bg-[#101827]" />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </nav>
-            ) : showGetStarted ? (
-              <AuthEntryButton
-                ariaLabel="Get started with HouseHub"
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-[11px] font-semibold text-white transition hover:bg-blue-500 sm:hidden"
-              >
-                Get started
-                <ArrowRight size={13} />
-              </AuthEntryButton>
-            ) : (
-              <div
-                aria-hidden="true"
-                className="h-9 w-[100px] shrink-0 sm:hidden"
-              />
-            )}
-
-            {/* sm to md: Text-only navigation */}
-            {showAuthenticatedNavigation ? (
-            <nav className="hidden shrink-0 items-center gap-0.5 sm:flex md:hidden">
-              {navigation.map((item) => {
-                const active = isActive(item.path);
-
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.path}
-                    onClick={() => {
-                      setCurrentPath(item.path);
-                      setMobilePopup(null);
-                      clearPopupTimer();
-                    }}
-                    className={`cursor-pointer whitespace-nowrap rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:px-2.5 sm:text-xs ${
-                      active
-                        ? "bg-blue-600/15 text-blue-400"
-                        : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
-                    }`}
-                  >
-                    {item.name}
-                  </Link>
-                );
-              })}
-            </nav>
-            ) : showGetStarted ? (
-              <AuthEntryButton
-                ariaLabel="Get started with HouseHub"
-                className="hidden min-h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500 sm:inline-flex md:hidden"
-              >
-                Get started
-                <ArrowRight size={14} />
-              </AuthEntryButton>
-            ) : (
-              <div
-                aria-hidden="true"
-                className="hidden h-10 w-[120px] shrink-0 sm:block md:hidden"
-              />
-            )}
-
-            {/* md and above: Full desktop navigation */}
-            {showAuthenticatedNavigation && (
-            <nav className="hidden items-center gap-1 rounded-2xl border border-white/[0.06] bg-[#0B1220] p-1 md:flex">
-              {navigation.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.path);
-
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.path}
-                    onClick={() => {
-                      setCurrentPath(item.path);
-                      setMobilePopup(null);
-                      clearPopupTimer();
-                    }}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-all duration-200 lg:gap-2 lg:px-4 lg:py-2.5 lg:text-sm ${
-                      active
-                        ? "bg-blue-600/15 text-blue-400"
-                        : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
-                    }`}
-                  >
-                    <Icon size={16} strokeWidth={2} />
-                    <span>{item.name}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-            )}
-
-            {/* Keep the primary action on desktop; account access is fixed to the viewport corner. */}
-            <div className="hidden shrink-0 md:block">
-              {showGetStarted ? (
-                <AuthEntryButton
-                  ariaLabel="Get started with HouseHub"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,0.22)] transition hover:bg-blue-500"
+              {projectLoadError && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-xl border border-red-400/15 bg-red-500/[0.05] px-3.5 py-3 text-xs leading-5 text-red-200"
                 >
-                  Get started
-                  <ArrowRight size={15} />
-                </AuthEntryButton>
+                  {projectLoadError}
+                </p>
+              )}
+
+              {isLoadingProjects ? (
+                <div className="flex min-h-40 items-center justify-center gap-2 text-xs text-slate-400">
+                  <LoaderCircle size={16} className="animate-spin" />
+                  Loading your projects...
+                </div>
+              ) : filteredProjects.length > 0 ? (
+                <div className="mt-4 max-h-[min(55dvh,460px)] space-y-2 overflow-y-auto pr-1">
+                  {filteredProjects.map((project) => (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => openProject(project)}
+                      className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#080E19] p-3 text-left transition hover:border-blue-400/25 hover:bg-blue-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-4 sm:p-4"
+                    >
+                      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-400/15 bg-blue-500/[0.08] sm:size-14">
+                        {project.logo_image ? (
+                          <Image
+                            src={project.logo_image}
+                            alt=""
+                            width={56}
+                            height={56}
+                            unoptimized
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          <GraduationCap
+                            size={21}
+                            className="text-blue-300"
+                          />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-white">
+                            {project.title}
+                          </span>
+                          <span className="rounded-full border border-blue-400/10 bg-blue-500/[0.06] px-2 py-0.5 text-[10px] font-medium text-blue-200">
+                            {project.academic_year}
+                          </span>
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-slate-300">
+                          {project.school_name}
+                        </span>
+                        <span className="mt-1 block truncate text-[10px] text-slate-500">
+                          Student identity · {project.students.length} students
+                        </span>
+                      </span>
+                      <ArrowRight
+                        size={16}
+                        className="shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-blue-300"
+                      />
+                    </button>
+                  ))}
+                </div>
               ) : (
-                null
+                <div className="flex min-h-40 flex-col items-center justify-center px-4 text-center">
+                  <Search size={20} className="text-slate-600" />
+                  <p className="mt-3 text-sm font-medium text-slate-300">
+                    {projects.length === 0
+                      ? "No projects found"
+                      : "No matching projects"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {projects.length === 0
+                      ? "Create a project to use this shortcut."
+                      : "Try another house, student identity, or student name."}
+                  </p>
+                </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
-      </div>
-    </header>
+      )}
+    </>
   );
 }

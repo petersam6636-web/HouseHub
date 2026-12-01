@@ -10,11 +10,13 @@ import { supabase } from "@/lib/supabase-client";
 type Props = {
   children?: ReactNode;
   className: string;
+  redirectTo?: string;
 };
 
 export default function SignOutConfirmation({
   children = "Sign out",
   className,
+  redirectTo = "/",
 }: Props) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -48,7 +50,7 @@ export default function SignOutConfirmation({
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
 
-      router.replace("/");
+      router.replace(redirectTo);
       router.refresh();
     } catch (error) {
       console.error("Unable to sign out.", error);
