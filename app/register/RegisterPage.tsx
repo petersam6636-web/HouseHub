@@ -14,11 +14,13 @@ type PendingAction = "email" | null;
 
 const linkPathPattern =
   /^\/home\/link\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const qrPathPattern =
+  /^\/home\/link\?id=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getPostAuthPath() {
   const nextPath = new URLSearchParams(window.location.search).get("next");
 
-  return nextPath && linkPathPattern.test(nextPath)
+  return nextPath && (linkPathPattern.test(nextPath) || qrPathPattern.test(nextPath))
     ? nextPath
     : "/home";
 }

@@ -15,9 +15,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import Header from "@/components/Header";
+import LinkPasswordPrompt from "@/components/LinkPasswordPrompt";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { supabase } from "@/lib/supabase-client";
-import useApp from "@/lib/useApp";
 import type { LinkUser } from "@/types";
 
 function getLinkKey(link: LinkUser) {
@@ -32,7 +32,7 @@ function formatCreatedAt(value: string) {
 }
 
 export default function LinkUserPage() {
-  const { authenticatedId } = useApp();
+  const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
   const [links, setLinks] = useState<LinkUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function LinkUserPage() {
     let cancelled = false;
 
     async function loadLinks() {
-      if (!authenticatedId) {
+      if (!verifiedUserId) {
         setLinks([]);
         setIsLoading(false);
         setLoadError(null);
@@ -58,7 +58,7 @@ export default function LinkUserPage() {
       const { data, error } = await supabase
         .from("link_user")
         .select("user_id, link_user_id, block, created_at")
-        .eq("link_user_id", authenticatedId)
+        .eq("link_user_id", verifiedUserId)
         .order("created_at", { ascending: false });
 
       if (cancelled) return;
@@ -86,10 +86,10 @@ export default function LinkUserPage() {
     return () => {
       cancelled = true;
     };
-  }, [authenticatedId, reloadKey]);
+  }, [reloadKey, verifiedUserId]);
 
   async function updateBlock(link: LinkUser) {
-    if (!authenticatedId) return;
+    if (!verifiedUserId) return;
 
     const key = getLinkKey(link);
     setPendingKey(key);
@@ -101,7 +101,7 @@ export default function LinkUserPage() {
         .from("link_user")
         .update({ block: !link.block })
         .eq("user_id", link.user_id)
-        .eq("link_user_id", authenticatedId)
+        .eq("link_user_id", verifiedUserId)
         .select("user_id")
         .maybeSingle();
 
@@ -121,7 +121,7 @@ export default function LinkUserPage() {
   }
 
   async function deleteLink() {
-    if (!authenticatedId || !deleteTarget) return;
+    if (!verifiedUserId || !deleteTarget) return;
 
     const key = getLinkKey(deleteTarget);
     setPendingKey(key);
@@ -132,7 +132,7 @@ export default function LinkUserPage() {
         .from("link_user")
         .delete()
         .eq("user_id", deleteTarget.user_id)
-        .eq("link_user_id", authenticatedId)
+        .eq("link_user_id", verifiedUserId)
         .select("user_id")
         .maybeSingle();
 
@@ -152,8 +152,8 @@ export default function LinkUserPage() {
     }
   }
 
-  const qrHref = authenticatedId
-    ? `/home/link?id=${encodeURIComponent(authenticatedId)}`
+  const qrHref = verifiedUserId
+    ? `/home/link?id=${encodeURIComponent(verifiedUserId)}`
     : "/home/link";
 
   return (
@@ -163,7 +163,7 @@ export default function LinkUserPage() {
         <div className="mx-auto w-full max-w-4xl">
           <Link
             href="/home/settings"
-            className="mb-6 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+            className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-xs font-semibold text-slate-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
           >
             <ArrowLeft size={15} />
             Back to settings
@@ -426,6 +426,13 @@ export default function LinkUserPage() {
             </div>
           </section>
         </div>
+      )}
+      {!verifiedUserId && (
+        <LinkPasswordPrompt
+          returnTo="/home/linkUser"
+          backHref="/home/settings"
+          onAuthorized={setVerifiedUserId}
+        />
       )}
     </>
   );

@@ -208,11 +208,11 @@ export type LinkUser = {
   created_at: string
 }
 
-export type Exact = {
+export type Exeat = {
   id: string;
   project_id: string;
   student_id: string;
-  exact_image: string;
+  exeat_image: string;
   date: string;
   housemaster_name: string;
   message: string;
