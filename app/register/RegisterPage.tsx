@@ -8,6 +8,12 @@ import { useRef, useState, type FormEvent } from "react";
 import gsap from 'gsap'
 import {useGSAP} from '@gsap/react';
 import { supabase } from "@/lib/supabase-client";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import {
+  isStrongPassword,
+  PASSWORD_REQUIREMENTS,
+  STRONG_PASSWORD_PATTERN,
+} from "@/lib/passwordValidation";
 
 type AuthMode = "signin" | "signup";
 type PendingAction = "email" | null;
@@ -44,8 +50,13 @@ export default function RegisterPage() {
 
   const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setPendingAction("email");
     setFeedback("");
+    if (mode === "signup" && !isStrongPassword(password)) {
+      setError(PASSWORD_REQUIREMENTS);
+      return;
+    }
+
+    setPendingAction("email");
 
     try {
       const postAuthPath = getPostAuthPath();
@@ -174,9 +185,19 @@ export default function RegisterPage() {
               placeholder="Enter your password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              minLength={6}
+              minLength={mode === "signup" ? 8 : 6}
+              pattern={
+                mode === "signup"
+                  ? STRONG_PASSWORD_PATTERN.source
+                  : undefined
+              }
+              title={mode === "signup" ? PASSWORD_REQUIREMENTS : undefined}
               required
               disabled={isPending}
+            />
+            <PasswordStrengthFeedback
+              password={password}
+              existingPassword={mode === "signin"}
             />
           </div>
 

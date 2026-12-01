@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import Header from "@/components/Header";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import { fetchProjectForUser } from "@/lib/projectService";
 import { deleteTransactionsWithProjectPassword } from "@/lib/projectPassword";
 import useApp from "@/lib/useApp";
@@ -716,6 +717,10 @@ function TransactionMessagesContent() {
                 className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50 disabled:opacity-60"
               />
             </div>
+            <PasswordStrengthFeedback
+              password={deletePassword}
+              existingPassword
+            />
             {deletePasswordError && (
               <p role="alert" className="mt-2 text-xs text-rose-300">
                 {deletePasswordError}

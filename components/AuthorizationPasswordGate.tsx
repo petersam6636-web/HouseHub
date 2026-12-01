@@ -2,8 +2,14 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { hashAuthorizationPassword } from "@/lib/authorizationPassword";
+import {
+  isStrongPassword,
+  PASSWORD_REQUIREMENTS,
+  STRONG_PASSWORD_PATTERN,
+} from "@/lib/passwordValidation";
 import { supabase } from "@/lib/supabase-client";
 
 type AuthorizationPasswordGateProps = {
@@ -110,8 +116,8 @@ export default function AuthorizationPasswordGate({
     event.preventDefault();
     setFormError(null);
 
-    if (password.length < 8) {
-      setFormError("Use at least 8 characters for your link password.");
+    if (!isStrongPassword(password)) {
+      setFormError(PASSWORD_REQUIREMENTS);
       return;
     }
     if (password !== confirmation) {
@@ -210,11 +216,14 @@ export default function AuthorizationPasswordGate({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 minLength={8}
+                pattern={STRONG_PASSWORD_PATTERN.source}
+                title={PASSWORD_REQUIREMENTS}
                 required
                 disabled={isSaving}
                 className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
                 placeholder="At least 8 characters"
               />
+              <PasswordStrengthFeedback password={password} />
             </label>
             <label className="block text-left text-xs font-medium text-slate-300">
               Confirm link authorization password
@@ -224,11 +233,14 @@ export default function AuthorizationPasswordGate({
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
                 minLength={8}
+                pattern={STRONG_PASSWORD_PATTERN.source}
+                title={PASSWORD_REQUIREMENTS}
                 required
                 disabled={isSaving}
                 className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
                 placeholder="Enter it again"
               />
+              <PasswordStrengthFeedback password={confirmation} />
             </label>
 
             {formError && (

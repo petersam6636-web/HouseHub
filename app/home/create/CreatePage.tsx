@@ -32,6 +32,7 @@ import {
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { supabase } from "@/lib/supabase-client";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import useApp from "@/lib/useApp";
 import {
   fetchProjectsForUser,
@@ -755,9 +756,9 @@ export default function CreateProject() {
                             {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                           </button>
                         </div>
-                        <p className="mt-1.5 text-[10px] text-slate-500">
-                          {PASSWORD_REQUIREMENTS}
-                        </p>
+                        <PasswordStrengthFeedback
+                          password={formData.password}
+                        />
                       </div>
 
                       <div>
@@ -806,6 +807,9 @@ export default function CreateProject() {
                             )}
                           </button>
                         </div>
+                        <PasswordStrengthFeedback
+                          password={confirmPassword}
+                        />
                         {confirmPassword && (
                           <p
                             className={`mt-1.5 text-[10px] ${

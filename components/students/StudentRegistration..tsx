@@ -35,6 +35,7 @@ import { supabase } from "@/lib/supabase-client";
 import { getErrorMessage } from "@/lib/errorMessage";
 import useApp from "@/lib/useApp";
 import { syncProjectJobAssignments } from "@/lib/jobScheduling";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import {
   isStrongPassword,
   PASSWORD_REQUIREMENTS,
@@ -929,23 +930,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 )}
               </button>
             </div>
-            <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
-              {PASSWORD_REQUIREMENTS}
-            </p>
-            {formData.password.length > 0 && (
-              <p
-                aria-live="polite"
-                className={`mt-1 text-[10px] font-medium ${
-                  isStrongPassword(formData.password)
-                    ? "text-emerald-300"
-                    : "text-rose-300"
-                }`}
-              >
-                {isStrongPassword(formData.password)
-                  ? "Strong password"
-                  : "Weak password — add the required characters above."}
-              </p>
-            )}
+            <PasswordStrengthFeedback password={formData.password} />
           </Field>
 
           <Field label="Confirm security password">
@@ -969,6 +954,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 placeholder="Confirm the security password"
                 className={`${inputClass} pl-10 pr-12`}
               />
+              <PasswordStrengthFeedback password={confirmPassword} />
 
               <button
                 type="button"

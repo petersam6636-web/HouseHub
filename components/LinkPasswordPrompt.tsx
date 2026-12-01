@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import { verifyAuthorizationPassword } from "@/lib/authorizationPassword";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { supabase } from "@/lib/supabase-client";
@@ -180,6 +181,10 @@ export default function LinkPasswordPrompt({
                 disabled={isVerifying}
                 className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
                 placeholder="Enter your link password"
+              />
+              <PasswordStrengthFeedback
+                password={password}
+                existingPassword
               />
             </label>
             {errorMessage && (

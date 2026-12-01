@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, KeyRound, Mail, RefreshCw } from "lucide-react";
 
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import {
+  isStrongPassword,
+  PASSWORD_REQUIREMENTS,
+  STRONG_PASSWORD_PATTERN,
+} from "@/lib/passwordValidation";
 import { supabase } from "@/lib/supabase-client";
 
 type RecoveryMode = "request" | "update" | "complete";
@@ -105,9 +111,9 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (password.length < 6) {
+    if (!isStrongPassword(password)) {
       setFeedbackType("error");
-      setFeedback("Your new password must be at least 6 characters.");
+      setFeedback(PASSWORD_REQUIREMENTS);
       return;
     }
 
@@ -207,13 +213,16 @@ export default function ForgotPasswordPage() {
                     type="password"
                     name="new-password"
                     autoComplete="new-password"
-                    placeholder="At least 6 characters"
-                    minLength={6}
+                    placeholder="Create a strong password"
+                    minLength={8}
+                    pattern={STRONG_PASSWORD_PATTERN.source}
+                    title={PASSWORD_REQUIREMENTS}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
                     disabled={isSubmitting}
                   />
+                  <PasswordStrengthFeedback password={password} />
                 </div>
                 <div className="form-field">
                   <label htmlFor="confirm-password">Confirm new password</label>
@@ -223,7 +232,9 @@ export default function ForgotPasswordPage() {
                     name="confirm-password"
                     autoComplete="new-password"
                     placeholder="Enter your new password again"
-                    minLength={6}
+                    minLength={8}
+                    pattern={STRONG_PASSWORD_PATTERN.source}
+                    title={PASSWORD_REQUIREMENTS}
                     value={confirmPassword}
                     onChange={(event) =>
                       setConfirmPassword(event.target.value)
@@ -231,6 +242,7 @@ export default function ForgotPasswordPage() {
                     required
                     disabled={isSubmitting}
                   />
+                  <PasswordStrengthFeedback password={confirmPassword} />
                 </div>
               </>
             )}

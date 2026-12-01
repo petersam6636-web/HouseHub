@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import Header from "@/components/Header";
+import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import useApp from "@/lib/useApp";
 import { getStudentBalance } from "@/lib/studentBalance";
 import { verifyProjectPassword } from "@/lib/projectPassword";
@@ -1117,6 +1118,10 @@ export default function StudentTransactionsPage() {
                       placeholder="Enter your student password"
                       className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
                     />
+                    <PasswordStrengthFeedback
+                      password={password}
+                      existingPassword
+                    />
                   </div>
 
                   {error && (
@@ -1183,6 +1188,10 @@ export default function StudentTransactionsPage() {
                       }}
                       placeholder="Enter the housemaster password"
                       className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                    />
+                    <PasswordStrengthFeedback
+                      password={projectPassword}
+                      existingPassword
                     />
                   </div>
 
