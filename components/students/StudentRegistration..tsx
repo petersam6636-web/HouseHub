@@ -954,7 +954,6 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 placeholder="Confirm the security password"
                 className={`${inputClass} pl-10 pr-12`}
               />
-              <PasswordStrengthFeedback password={confirmPassword} />
 
               <button
                 type="button"
@@ -975,6 +974,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 )}
               </button>
             </div>
+            <PasswordStrengthFeedback password={confirmPassword} />
 
             {confirmPassword.length > 0 && (
               <p
