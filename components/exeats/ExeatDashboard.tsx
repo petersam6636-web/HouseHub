@@ -23,7 +23,6 @@ import {
   ImagePlus,
   Plus,
   RefreshCw,
-  Search,
   Upload,
   UserRound,
   X,
@@ -90,7 +89,6 @@ function ExeatDashboardContent() {
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [search, setSearch] = useState("");
   const [expandedExeat, setExpandedExeat] = useState<Exeat | null>(null);
   const imagePreviewUrlRef = useRef<string | null>(null);
 
@@ -107,19 +105,6 @@ function ExeatDashboardContent() {
     () => new Map(student ? [[student.id, student.full_name]] : []),
     [student]
   );
-  const filteredExeats = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return exeats;
-
-    return exeats.filter((exeat) =>
-      [
-        studentNames.get(exeat.student_id) ?? "",
-        exeat.housemaster_name,
-        exeat.message,
-        exeat.date,
-      ].some((value) => value.toLowerCase().includes(query))
-    );
-  }, [exeats, search, studentNames]);
 
   useEffect(
     () => () => {
@@ -421,7 +406,7 @@ function ExeatDashboardContent() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 pb-24 text-white sm:px-5 sm:py-7 sm:pb-24 lg:px-8">
         <Link
           href={backHref}
           className="group inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
@@ -464,18 +449,6 @@ function ExeatDashboardContent() {
                   {exeats.length}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSavedMessage(null);
-                  setFormError(null);
-                  setIsFormOpen(true);
-                }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-              >
-                <Plus size={16} />
-                Add Exeat
-              </button>
             </div>
           </div>
         </section>
@@ -491,27 +464,11 @@ function ExeatDashboardContent() {
         )}
 
         <section className="rounded-[24px] border border-white/[0.07] bg-[#0B1424] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.12)] sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-white">
-                Exeat history
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Exeats recorded for {student.full_name}.
-              </p>
-            </div>
-            <div className="relative w-full sm:max-w-xs">
-              <Search
-                size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
-              />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search housemaster or message..."
-                className="h-10 w-full rounded-xl border border-white/[0.07] bg-[#080E19] pl-10 pr-3 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/30"
-              />
-            </div>
+          <div>
+            <h2 className="text-sm font-semibold text-white">Exeat history</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Exeats recorded for {student.full_name}.
+            </p>
           </div>
 
           {exeatError && (
@@ -535,9 +492,9 @@ function ExeatDashboardContent() {
             <div className="flex min-h-48 items-center justify-center text-xs text-slate-500">
               Loading Exeat history...
             </div>
-          ) : filteredExeats.length > 0 ? (
+          ) : exeats.length > 0 ? (
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredExeats.map((exeat) => (
+              {exeats.map((exeat) => (
                 <article
                   key={exeat.id}
                   className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#080E19] transition hover:border-blue-400/20"
@@ -585,30 +542,32 @@ function ExeatDashboardContent() {
           ) : (
             <div className="mt-5 flex min-h-64 flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080E19] px-6 py-10 text-center">
               <div className="flex size-14 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.06] text-blue-300">
-                {search ? <Search size={22} /> : <UserRound size={22} />}
+                <UserRound size={22} />
               </div>
               <h3 className="mt-4 text-sm font-semibold text-slate-200">
-                {search ? "No Exeats found" : "No Exeats recorded yet"}
+                No Exeats recorded yet
               </h3>
               <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
-                {search
-                  ? "Try another housemaster name or message."
-                  : "Add an Exeat to keep its image and issue details on this student."}
+                Record an Exeat to keep its image and issue details on this student.
               </p>
-              {!search && (
-                <button
-                  type="button"
-                  onClick={() => setIsFormOpen(true)}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl border border-blue-400/20 bg-blue-500/10 px-4 py-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/[0.16]"
-                >
-                  <Plus size={14} />
-                  Add first Exeat
-                </button>
-              )}
             </div>
           )}
         </section>
       </main>
+
+      <button
+        type="button"
+        onClick={() => {
+          setSavedMessage(null);
+          setFormError(null);
+          setIsFormOpen(true);
+        }}
+        aria-label="Add Exeat"
+        title="Add Exeat"
+        className="fixed bottom-5 right-5 z-50 flex size-14 items-center justify-center rounded-full border border-blue-300/20 bg-blue-600 text-white shadow-[0_12px_35px_rgba(37,99,235,0.4)] transition hover:scale-105 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7 sm:size-16"
+      >
+        <Plus size={24} />
+      </button>
 
       {isFormOpen &&
         typeof document !== "undefined" &&

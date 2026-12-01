@@ -539,7 +539,7 @@ function StudentProductsContent() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 pb-24 text-white sm:px-5 sm:py-7 sm:pb-24 lg:px-8">
         <Link
           href={backHref}
           className="group inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
@@ -596,14 +596,6 @@ function StudentProductsContent() {
                   {formatCurrency(totalProductValue)}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={openForm}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-              >
-                <Plus size={16} />
-                Add product
-              </button>
             </div>
           </div>
         </section>
@@ -942,21 +934,23 @@ function StudentProductsContent() {
                 No products recorded yet
               </h3>
               <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
-                Add the first item with its details and a photo so it can be
-                checked later.
+                Record an item with its details and a photo so it can be checked
+                later.
               </p>
-              <button
-                type="button"
-                onClick={openForm}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-blue-400/20 bg-blue-500/10 px-4 py-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/[0.16]"
-              >
-                <Plus size={14} />
-                Add first product
-              </button>
             </div>
           )}
         </section>
       </main>
+
+      <button
+        type="button"
+        onClick={openForm}
+        aria-label="Add product"
+        title="Add product"
+        className="fixed bottom-5 right-5 z-50 flex size-14 items-center justify-center rounded-full border border-blue-300/20 bg-blue-600 text-white shadow-[0_12px_35px_rgba(37,99,235,0.4)] transition hover:scale-105 hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7 sm:size-16"
+      >
+        <Plus size={24} />
+      </button>
 
       {expandedProduct &&
         typeof document !== "undefined" &&
