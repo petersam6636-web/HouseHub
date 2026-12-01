@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Header from "@/components/Header";
+import DeveloperCard from "@/components/DeveloperCard";
 import SignOutConfirmation from "@/components/SignOutConfirmation";
 import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
 import { supabase } from "@/lib/supabase-client";
@@ -282,65 +283,18 @@ export default function SettingsPage() {
                 <section
                   role="dialog"
                   aria-modal="true"
-                  aria-labelledby="account-menu-title"
-                  className="w-full max-w-sm overflow-hidden rounded-[26px] border border-blue-300/[0.14] bg-[#0B1424] text-white shadow-[0_25px_100px_rgba(0,0,0,0.6)]"
+                  aria-labelledby="developer-card-title"
+                  className="relative w-full max-w-sm text-white"
                 >
-                  <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
-                    <div className="flex items-center gap-2">
-                      <UserRound size={16} className="text-blue-300" />
-                      <h2
-                        id="account-menu-title"
-                        className="text-xs font-semibold text-white"
-                      >
-                        Account menu
-                      </h2>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsProfileOpen(false)}
-                      aria-label="Close account menu"
-                      className="flex size-8 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-3 px-5 py-4">
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-blue-300/15 bg-blue-600 text-white">
-                      <UserRound size={19} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">
-                        {displayName}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-400">
-                        {email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-white/[0.06] p-3">
-                    {linksHref ? (
-                      <Link
-                        href={linksHref}
-                        onClick={() => setIsProfileOpen(false)}
-                        className="group flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-blue-500/[0.08]"
-                      >
-                        <Link2 size={17} className="text-blue-300" />
-                        <span className="flex-1 text-xs font-medium text-slate-200">
-                          Links
-                        </span>
-                        <ArrowRight
-                          size={15}
-                          className="text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-blue-300"
-                        />
-                      </Link>
-                    ) : (
-                      <p className="px-3 py-3 text-xs text-slate-500">
-                        Account link is loading.
-                      </p>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileOpen(false)}
+                    aria-label="Close developer card"
+                    className="absolute right-0 top-12 z-30 flex size-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1424] text-slate-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+                  >
+                    <X size={16} />
+                  </button>
+                  <DeveloperCard />
                 </section>
               </div>,
               document.body
