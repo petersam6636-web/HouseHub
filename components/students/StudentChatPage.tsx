@@ -378,7 +378,6 @@ function StudentChatContent() {
         )
       );
       setDeleteTarget(null);
-      setIsDeleteMenuOpen(false);
     } catch (error) {
       console.error("Unable to delete student notes.", error);
       setDeleteError(
