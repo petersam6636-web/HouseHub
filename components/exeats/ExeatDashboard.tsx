@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
@@ -65,6 +66,7 @@ function formatDate(value: string) {
 function ExeatDashboardContent() {
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id") ?? searchParams.get("projectId");
+  const studentId = searchParams.get("studentId");
   const { projects, setProjects, authenticatedId } = useApp();
 
   const cachedProject = useMemo(
@@ -80,16 +82,17 @@ function ExeatDashboardContent() {
   const [exeatError, setExeatError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [selectedStudentId, setSelectedStudentId] = useState("");
   const [housemasterName, setHousemasterName] = useState("");
   const [message, setMessage] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedExeat, setExpandedExeat] = useState<Exeat | null>(null);
+  const imagePreviewUrlRef = useRef<string | null>(null);
 
   const project =
     cachedProject?.id === projectId
@@ -97,10 +100,12 @@ function ExeatDashboardContent() {
       : loadedProject?.id === projectId
         ? loadedProject
         : null;
+  const student =
+    project?.students.find((item) => item.id === studentId) ?? null;
 
   const studentNames = useMemo(
-    () => new Map((project?.students ?? []).map((student) => [student.id, student.full_name])),
-    [project?.students]
+    () => new Map(student ? [[student.id, student.full_name]] : []),
+    [student]
   );
   const filteredExeats = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -116,24 +121,32 @@ function ExeatDashboardContent() {
     );
   }, [exeats, search, studentNames]);
 
-  const imagePreview = useMemo(
-    () => (imageFile ? URL.createObjectURL(imageFile) : null),
-    [imageFile]
-  );
-
   useEffect(
     () => () => {
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
+      if (imagePreviewUrlRef.current) {
+        URL.revokeObjectURL(imagePreviewUrlRef.current);
+      }
     },
-    [imagePreview]
+    []
   );
+
+  const setSelectedImage = useCallback((file: File | null) => {
+    if (imagePreviewUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewUrlRef.current);
+    }
+
+    const previewUrl = file ? URL.createObjectURL(file) : null;
+    imagePreviewUrlRef.current = previewUrl;
+    setImageFile(file);
+    setImagePreview(previewUrl);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadProject() {
-      if (!projectId) {
-        setLoadError("Select a project to view its Exeat records.");
+      if (!projectId || !studentId) {
+        setLoadError("Select a student to view their Exeat records.");
         setIsLoadingProject(false);
         return;
       }
@@ -180,13 +193,13 @@ function ExeatDashboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [authenticatedId, cachedProject, projectId, reloadKey, setProjects]);
+  }, [authenticatedId, cachedProject, projectId, reloadKey, setProjects, studentId]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadExeats() {
-      if (!projectId || !authenticatedId) {
+      if (!projectId || !studentId || !authenticatedId) {
         setIsLoadingExeats(false);
         return;
       }
@@ -196,9 +209,10 @@ function ExeatDashboardContent() {
 
       try {
         const { data, error } = await supabase
-          .from("exeats")
+          .from("exeat")
           .select("*")
           .eq("project_id", projectId)
+          .eq("student_id", studentId)
           .order("created_at", { ascending: false });
 
         if (error) throw error;
@@ -219,31 +233,32 @@ function ExeatDashboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [authenticatedId, projectId, reloadKey]);
+  }, [authenticatedId, projectId, reloadKey, studentId]);
 
   const closeForm = useCallback(() => {
     if (isSaving) return;
     setIsFormOpen(false);
-    setSelectedStudentId("");
     setHousemasterName("");
     setMessage("");
-    setImageFile(null);
+    setSelectedImage(null);
     setFormError(null);
-  }, [isSaving]);
+  }, [isSaving, setSelectedImage]);
 
   function validateImage(file: File | null) {
     setFormError(null);
     if (!file) return;
 
     if (!IMAGE_EXTENSIONS[file.type]) {
+      setSelectedImage(null);
       setFormError("Choose a JPG, PNG, or WebP image.");
       return;
     }
     if (file.size > MAX_IMAGE_SIZE) {
+      setSelectedImage(null);
       setFormError("The image must be 10 MB or smaller.");
       return;
     }
-    setImageFile(file);
+    setSelectedImage(file);
   }
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -261,12 +276,8 @@ function ExeatDashboardContent() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!project || !projectId || !authenticatedId) {
+    if (!project || !projectId || !student || !authenticatedId) {
       setFormError("Your project or sign-in session is unavailable.");
-      return;
-    }
-    if (!selectedStudentId) {
-      setFormError("Select the student receiving this Exeat.");
       return;
     }
     if (!housemasterName.trim() || !message.trim()) {
@@ -288,7 +299,7 @@ function ExeatDashboardContent() {
     setFormError(null);
     setSavedMessage(null);
 
-    const imagePath = `exeats/${projectId}/${authenticatedId}/exeat-${crypto.randomUUID()}.${extension}`;
+    const imagePath = `exeat/${projectId}/${authenticatedId}/exeat-${crypto.randomUUID()}.${extension}`;
     let imageUploaded = false;
 
     try {
@@ -306,10 +317,10 @@ function ExeatDashboardContent() {
         .from(EXEAT_IMAGE_BUCKET)
         .getPublicUrl(imagePath);
       const { data, error: insertError } = await supabase
-        .from("exeats")
+        .from("exeat")
         .insert({
           project_id: projectId,
-          student_id: selectedStudentId,
+          student_id: student.id,
           exeat_image: imageData.publicUrl,
           date: getTodayDate(),
           housemaster_name: housemasterName.trim(),
@@ -324,10 +335,9 @@ function ExeatDashboardContent() {
       setExeats((current) => [data as Exeat, ...current]);
       setSavedMessage("Exeat recorded successfully.");
       setIsFormOpen(false);
-      setSelectedStudentId("");
       setHousemasterName("");
       setMessage("");
-      setImageFile(null);
+      setSelectedImage(null);
     } catch (error) {
       console.error("Unable to save Exeat record.", error);
 
@@ -368,23 +378,27 @@ function ExeatDashboardContent() {
     );
   }
 
-  if (!project || loadError) {
+  if (!project || !student || loadError) {
     return (
       <>
         <Header />
         <main className="mx-auto w-full max-w-6xl px-3 py-6 text-white sm:px-5 sm:py-8 lg:px-8">
           <Link
-            href={projectId ? `/home/${projectId}` : "/home/project"}
+            href={
+              studentId && projectId
+                ? `/home/students/view?id=${encodeURIComponent(studentId)}&projectId=${encodeURIComponent(projectId)}`
+                : "/home/students"
+            }
             className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
           >
             <ArrowLeft size={15} />
-            Back to project
+            Back to student dashboard
           </Link>
           <section className="mt-6 rounded-[28px] border border-white/[0.07] bg-[#0b1424] p-6 text-center sm:p-8">
-            <DoorOpen className="mx-auto mb-4 text-emerald-300" size={30} />
+            <DoorOpen className="mx-auto mb-4 text-blue-300" size={30} />
             <h1 className="text-lg font-semibold text-white">Exeat unavailable</h1>
             <p className="mt-2 text-sm leading-6 text-slate-400">
-              {loadError ?? "This project could not be found."}
+              {loadError ?? "The selected student or project could not be found."}
             </p>
             {loadError && (
               <button
@@ -402,15 +416,15 @@ function ExeatDashboardContent() {
     );
   }
 
-  const students = project.students ?? [];
   const today = getTodayDate();
+  const backHref = `/home/students/view?id=${encodeURIComponent(student.id)}&projectId=${encodeURIComponent(project.id)}`;
 
   return (
     <>
       <Header />
       <main className="mx-auto w-full max-w-6xl space-y-5 px-3 py-5 text-white sm:px-5 sm:py-7 lg:px-8">
         <Link
-          href={`/home/${project.id}`}
+          href={backHref}
           className="group inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
         >
           <ArrowLeft
@@ -421,21 +435,21 @@ function ExeatDashboardContent() {
         </Link>
 
         <section className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0b1424]">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.15),transparent_55%)]" />
-          <div className="absolute -right-20 -top-24 size-64 rounded-full bg-emerald-500/[0.07] blur-3xl" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.18),transparent_55%)]" />
+          <div className="absolute -right-20 -top-24 size-64 rounded-full bg-blue-500/[0.07] blur-3xl" />
           <div className="relative flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-6 lg:p-8">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-500/10 text-emerald-300 sm:size-20">
+            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-blue-300 sm:size-20">
               <DoorOpen size={30} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
-                Student records
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
+                Student record
               </p>
               <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Exeat records
+                {student.full_name}&apos;s Exeat records
               </h1>
               <p className="mt-2 max-w-xl text-xs leading-5 text-slate-400">
-                Record and review student Exeats, with the approval image and
+                Record and review this student&apos;s Exeats, with the approval image and
                 housemaster&apos;s message in one place.
               </p>
               <p className="mt-3 text-xs font-medium text-slate-300">
@@ -458,8 +472,7 @@ function ExeatDashboardContent() {
                   setFormError(null);
                   setIsFormOpen(true);
                 }}
-                disabled={students.length === 0}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 <Plus size={16} />
                 Add Exeat
@@ -471,7 +484,7 @@ function ExeatDashboardContent() {
         {savedMessage && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-emerald-400/15 bg-emerald-500/[0.06] px-4 py-3 text-xs text-emerald-200"
+            className="flex items-center gap-2 rounded-xl border border-blue-400/15 bg-blue-500/[0.06] px-4 py-3 text-xs text-blue-200"
           >
             <Check size={15} />
             {savedMessage}
@@ -485,7 +498,7 @@ function ExeatDashboardContent() {
                 Exeat history
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Each record shows the date it was issued and its student.
+                Exeats recorded for {student.full_name}.
               </p>
             </div>
             <div className="relative w-full sm:max-w-xs">
@@ -496,8 +509,8 @@ function ExeatDashboardContent() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search student or housemaster..."
-                className="h-10 w-full rounded-xl border border-white/[0.07] bg-[#080E19] pl-10 pr-3 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-400/30"
+                placeholder="Search housemaster or message..."
+                className="h-10 w-full rounded-xl border border-white/[0.07] bg-[#080E19] pl-10 pr-3 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/30"
               />
             </div>
           </div>
@@ -528,7 +541,7 @@ function ExeatDashboardContent() {
               {filteredExeats.map((exeat) => (
                 <article
                   key={exeat.id}
-                  className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#080E19] transition hover:border-emerald-400/20"
+                  className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#080E19] transition hover:border-blue-400/20"
                 >
                   <button
                     type="button"
@@ -558,7 +571,7 @@ function ExeatDashboardContent() {
                           Issued by {exeat.housemaster_name}
                         </p>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-400/[0.12] bg-emerald-500/[0.06] px-2 py-1.5 text-[10px] font-medium text-emerald-200">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-400/[0.12] bg-blue-500/[0.06] px-2 py-1.5 text-[10px] font-medium text-blue-200">
                         <CalendarDays size={12} />
                         {formatDate(exeat.date)}
                       </span>
@@ -572,7 +585,7 @@ function ExeatDashboardContent() {
             </div>
           ) : (
             <div className="mt-5 flex min-h-64 flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#080E19] px-6 py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl border border-emerald-400/[0.12] bg-emerald-500/[0.06] text-emerald-300">
+              <div className="flex size-14 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.06] text-blue-300">
                 {search ? <Search size={22} /> : <UserRound size={22} />}
               </div>
               <h3 className="mt-4 text-sm font-semibold text-slate-200">
@@ -580,23 +593,18 @@ function ExeatDashboardContent() {
               </h3>
               <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
                 {search
-                  ? "Try another student name, housemaster, or message."
-                  : "Add an Exeat to keep its image and issue details on this project."}
+                  ? "Try another housemaster name or message."
+                  : "Add an Exeat to keep its image and issue details on this student."}
               </p>
-              {!search && students.length > 0 && (
+              {!search && (
                 <button
                   type="button"
                   onClick={() => setIsFormOpen(true)}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/[0.16]"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl border border-blue-400/20 bg-blue-500/10 px-4 py-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/[0.16]"
                 >
                   <Plus size={14} />
                   Add first Exeat
                 </button>
-              )}
-              {students.length === 0 && (
-                <p className="mt-5 text-[10px] text-slate-500">
-                  Add a student to this project before recording an Exeat.
-                </p>
               )}
             </div>
           )}
@@ -615,12 +623,12 @@ function ExeatDashboardContent() {
               aria-modal="true"
               aria-labelledby="exeat-form-title"
               onClick={(event) => event.stopPropagation()}
-              className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-[24px] border border-emerald-400/[0.14] bg-[#0b1424] p-4 shadow-[0_28px_100px_rgba(0,0,0,0.6)] sm:max-h-[calc(100dvh-2.5rem)] sm:p-6"
+              className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-[24px] border border-blue-400/[0.14] bg-[#0b1424] p-4 shadow-[0_28px_100px_rgba(0,0,0,0.6)] sm:max-h-[calc(100dvh-2.5rem)] sm:p-6"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
-                    New student Exeat
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
+                    Exeat for {student.full_name}
                   </p>
                   <h2
                     id="exeat-form-title"
@@ -629,7 +637,7 @@ function ExeatDashboardContent() {
                     Record an Exeat
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    Add the student, issuer, message, and Exeat image.
+                    Add the issuer, message, and Exeat image.
                   </p>
                 </div>
                 <button
@@ -644,24 +652,6 @@ function ExeatDashboardContent() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <label className="block space-y-2 text-xs font-medium text-slate-300">
-                  Student
-                  <select
-                    required
-                    value={selectedStudentId}
-                    onChange={(event) => setSelectedStudentId(event.target.value)}
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition focus:border-emerald-400/40 focus:ring-2 focus:ring-emerald-500/10"
-                  >
-                    <option value="">Select a student</option>
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.full_name}
-                        {student.index_number ? ` · ${student.index_number}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block space-y-2 text-xs font-medium text-slate-300">
                     Housemaster name
@@ -672,13 +662,13 @@ function ExeatDashboardContent() {
                       value={housemasterName}
                       onChange={(event) => setHousemasterName(event.target.value)}
                       placeholder="Enter housemaster's name"
-                      className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-400/40 focus:ring-2 focus:ring-emerald-500/10"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
                     />
                   </label>
                   <div className="space-y-2 text-xs font-medium text-slate-300">
                     <span className="block">Date issued</span>
                     <div className="flex min-h-[46px] items-center gap-2 rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-slate-300">
-                      <CalendarDays size={15} className="text-emerald-300" />
+                      <CalendarDays size={15} className="text-blue-300" />
                       {formatDate(today)}
                     </div>
                   </div>
@@ -693,7 +683,7 @@ function ExeatDashboardContent() {
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
                     placeholder="Add a note about this Exeat"
-                    className="w-full resize-y rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-400/40 focus:ring-2 focus:ring-emerald-500/10"
+                    className="w-full resize-y rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
                   />
                 </label>
 
@@ -719,8 +709,8 @@ function ExeatDashboardContent() {
                   onDrop={handleImageDrop}
                   className={`group flex min-h-28 cursor-pointer items-center gap-4 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-4 text-left transition-all duration-200 ${
                     isDraggingImage
-                      ? "scale-[1.01] border-emerald-400 bg-emerald-500/[0.12]"
-                      : "border-white/[0.1] bg-[#070C14]/70 hover:border-emerald-400/50 hover:bg-emerald-500/[0.04]"
+                      ? "scale-[1.01] border-blue-400 bg-blue-500/[0.12]"
+                      : "border-white/[0.1] bg-[#070C14]/70 hover:border-blue-400/50 hover:bg-blue-500/[0.04]"
                   }`}
                 >
                   <input
@@ -729,7 +719,7 @@ function ExeatDashboardContent() {
                     onChange={handleImageChange}
                     className="sr-only"
                   />
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-300">
+                  <span className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-400/20 bg-blue-500/[0.08] text-blue-300">
                     {imagePreview ? (
                       <Image
                         src={imagePreview}
@@ -756,7 +746,7 @@ function ExeatDashboardContent() {
                   </span>
                   <ImagePlus
                     size={18}
-                    className="shrink-0 text-slate-500 transition group-hover:text-emerald-300"
+                    className="shrink-0 text-slate-500 transition group-hover:text-blue-300"
                   />
                 </label>
 
@@ -781,7 +771,7 @@ function ExeatDashboardContent() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-semibold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
                   >
                     {isSaving ? (
                       <RefreshCw size={14} className="animate-spin" />

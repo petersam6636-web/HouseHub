@@ -65,7 +65,7 @@ export default function JobFilterMenu<T extends string>({
         }`}
       >
         <span
-          className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-[#0B1424] text-blue-400 transition-colors group-hover:bg-[#111d30] ${
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14] ${
             isOpen ? "ring-2 ring-inset ring-blue-400/50" : ""
           }`}
         >

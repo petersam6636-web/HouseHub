@@ -75,10 +75,10 @@ const navigationItems = [
 ] as const;
 
 const accentClasses = {
-  blue: "border-blue-400/[0.12] bg-[#0B1424] text-blue-400 transition-colors group-hover:bg-[#111d30] group-hover:text-blue-300",
-  cyan: "border-cyan-400/[0.12] bg-[#0B1424] text-cyan-300 transition-colors group-hover:bg-[#111d30] group-hover:text-cyan-300",
+  blue: "border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14] group-hover:text-blue-300",
+  cyan: "border-cyan-400/[0.12] bg-cyan-500/[0.08] text-cyan-300 transition-colors group-hover:bg-cyan-500/[0.14] group-hover:text-cyan-300",
   indigo:
-    "border-indigo-400/[0.12] bg-[#0B1424] text-indigo-300 transition-colors group-hover:bg-[#111d30] group-hover:text-indigo-300",
+    "border-indigo-400/[0.12] bg-indigo-500/[0.08] text-indigo-300 transition-colors group-hover:bg-indigo-500/[0.14] group-hover:text-indigo-300",
 } as const;
 
 export default function JobNavigations({
@@ -92,7 +92,7 @@ export default function JobNavigations({
     <div className="mx-auto mt-6 flex w-full max-w-xl items-stretch gap-2">
       <nav
         aria-label="Jobs dashboard navigation"
-        className="grid min-w-0 flex-1 grid-cols-3 gap-1 rounded-2xl border border-white/[0.07] bg-[#0B1424] p-2 sm:gap-2"
+        className="grid min-w-0 flex-1 grid-cols-3 gap-1 sm:gap-2"
       >
         {navigationItems.map((item) => {
           const Icon = item.icon;

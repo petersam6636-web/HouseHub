@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BriefcaseBusiness,
   ChevronDown,
+  DoorOpen,
   MessageSquareText,
   Package,
   Receipt,
@@ -46,6 +47,11 @@ export default function StudentNavigation({
       icon: Package,
     },
     {
+      label: "Exeat",
+      href: `/home/exeat?studentId=${studentId}&projectId=${projectId}`,
+      icon: DoorOpen,
+    },
+    {
       label: "chat",
       href: `/home/students/chat${query}`,
       icon: MessageSquareText,
@@ -57,7 +63,7 @@ export default function StudentNavigation({
     return pathname === path || pathname.startsWith(`${path}/`);
   };
 
-  const moreItems = navigationItems.slice(3);
+  const moreItems = navigationItems.slice(2);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -101,7 +107,7 @@ export default function StudentNavigation({
       aria-label="Student navigation"
       className="relative z-30 w-full"
     >
-      <div className="mx-auto grid w-full max-w-xl grid-cols-3 gap-3 sm:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-xl grid-cols-3 gap-3 sm:grid-cols-5">
         {/* Transactions */}
         <Link
           href={navigationItems[0].href}
@@ -167,7 +173,7 @@ export default function StudentNavigation({
           </span>
         </Link>
 
-        {/* Chat: visible from sm and above */}
+        {/* Exeat: visible from sm and above */}
         <Link
           href={navigationItems[3].href}
           className={`hidden sm:flex ${linkClass(
@@ -175,13 +181,36 @@ export default function StudentNavigation({
           )}`}
         >
           <div
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/[0.12] bg-sky-500/[0.08] text-sky-300 transition-colors group-hover:bg-sky-500/[0.14] ${activeIconClass(navigationItems[3].href)}`}
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14] ${activeIconClass(navigationItems[3].href)}`}
+          >
+            <DoorOpen size={20} />
+          </div>
+          <span
+            className={`text-[10px] font-medium ${
+              isActive(navigationItems[3].href)
+                ? "text-blue-300"
+                : "text-slate-400 group-hover:text-blue-300"
+            }`}
+          >
+            Exeat
+          </span>
+        </Link>
+
+        {/* Chat: visible from sm and above */}
+        <Link
+          href={navigationItems[4].href}
+          className={`hidden sm:flex ${linkClass(
+            navigationItems[4].href
+          )}`}
+        >
+          <div
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/[0.12] bg-sky-500/[0.08] text-sky-300 transition-colors group-hover:bg-sky-500/[0.14] ${activeIconClass(navigationItems[4].href)}`}
           >
             <MessageSquareText size={20} />
           </div>
           <span
             className={`text-[10px] font-medium ${
-              isActive(navigationItems[3].href)
+              isActive(navigationItems[4].href)
                 ? "text-blue-300"
                 : "text-slate-400 group-hover:text-sky-300"
             }`}
@@ -243,9 +272,20 @@ export default function StudentNavigation({
               <ArrowUpRight className="size-3.5 text-slate-600" />
             </Link>
 
-            {/* Chat */}
             <Link
               href={navigationItems[3].href}
+              role="menuitem"
+              onClick={() => setIsMoreOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white sm:hidden"
+            >
+              <DoorOpen className="size-4 text-blue-400" />
+              <span className="flex-1">Exeat</span>
+              <ArrowUpRight className="size-3.5 text-slate-600" />
+            </Link>
+
+            {/* Chat */}
+            <Link
+              href={navigationItems[4].href}
               role="menuitem"
               onClick={() => setIsMoreOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
