@@ -12,6 +12,8 @@ export default function PasswordStrengthFeedback({
   password,
   existingPassword = false,
 }: PasswordStrengthFeedbackProps) {
+  if (existingPassword) return null;
+
   const isStrong = isStrongPassword(password);
 
   return (
@@ -29,12 +31,6 @@ export default function PasswordStrengthFeedback({
         </p>
       )}
       <p className="text-slate-500">{PASSWORD_REQUIREMENTS}</p>
-      {existingPassword && (
-        <p className="text-slate-500">
-          This is a strength guide only; existing passwords are checked against
-          the saved password.
-        </p>
-      )}
     </div>
   );
 }

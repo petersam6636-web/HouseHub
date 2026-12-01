@@ -262,7 +262,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setIsProfileOpen(true)}
-            aria-label="Open account menu"
+            aria-label="Open developer card"
             aria-expanded={isProfileOpen}
             className="fixed bottom-5 right-5 z-[1050] flex size-14 items-center justify-center rounded-2xl border border-blue-300/25 bg-gradient-to-br from-blue-500 to-blue-700 text-blue-50 shadow-[0_12px_40px_rgba(0,0,0,0.45)] transition hover:-translate-y-0.5 hover:from-blue-400 hover:to-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7"
           >
