@@ -36,7 +36,7 @@ import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
 import type { Exeat, ProjectWithRelations } from "@/types";
 
-const EXEAT_IMAGE_BUCKET = "logos";
+const EXEAT_IMAGE_BUCKET = "students";
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",

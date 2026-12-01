@@ -37,6 +37,11 @@ import {
   fetchProjectsForUser,
   getErrorMessage,
 } from "@/lib/projectService";
+import {
+  isStrongPassword,
+  PASSWORD_REQUIREMENTS,
+  STRONG_PASSWORD_PATTERN,
+} from "@/lib/passwordValidation";
 
 type Toast = {
   type: "success" | "error";
@@ -183,8 +188,8 @@ export default function CreateProject() {
     formData.start_date.length > 0 &&
     formData.academic_year.trim().length > 0;
   const isPasswordValid =
-    formData.password.length >= 4 &&
-    confirmPassword.length >= 4 &&
+    isStrongPassword(formData.password) &&
+    isStrongPassword(confirmPassword) &&
     formData.password === confirmPassword;
 
   const nextStep = () => {
@@ -214,8 +219,9 @@ export default function CreateProject() {
       setToast({
         type: "error",
         message:
-          formData.password.length < 4
-            ? "Choose a project password with at least 4 characters."
+          !isStrongPassword(formData.password) ||
+          !isStrongPassword(confirmPassword)
+            ? PASSWORD_REQUIREMENTS
             : "The project passwords do not match.",
       });
       return;
@@ -722,7 +728,9 @@ export default function CreateProject() {
                             id="project-password"
                             type={showPassword ? "text" : "password"}
                             autoComplete="new-password"
-                            minLength={4}
+                            minLength={8}
+                            pattern={STRONG_PASSWORD_PATTERN.source}
+                            title={PASSWORD_REQUIREMENTS}
                             required
                             value={formData.password}
                             onChange={(event) =>
@@ -745,7 +753,7 @@ export default function CreateProject() {
                           </button>
                         </div>
                         <p className="mt-1.5 text-[10px] text-slate-500">
-                          Use at least 4 characters.
+                          {PASSWORD_REQUIREMENTS}
                         </p>
                       </div>
 
@@ -765,7 +773,9 @@ export default function CreateProject() {
                             id="confirm-project-password"
                             type={showConfirmPassword ? "text" : "password"}
                             autoComplete="new-password"
-                            minLength={4}
+                            minLength={8}
+                            pattern={STRONG_PASSWORD_PATTERN.source}
+                            title={PASSWORD_REQUIREMENTS}
                             required
                             value={confirmPassword}
                             onChange={(event) =>

@@ -34,7 +34,7 @@ import { fetchProjectForUser } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import type { Product, ProjectWithRelations } from "@/types";
 
-const PRODUCT_IMAGE_BUCKET = "logos";
+const PRODUCT_IMAGE_BUCKET = "students";
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",

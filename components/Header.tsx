@@ -54,6 +54,20 @@ function getInitials(name: string) {
   );
 }
 
+function getProjectDestination(
+  action: QuickAction | null,
+  project: ProjectWithRelations
+) {
+  if (action === "Students") {
+    return `/home/${project.id}/students?id=${project.id}`;
+  }
+  if (action === "Jobs") return `/home/jobs?id=${project.id}`;
+  if (action === "Transactions") {
+    return `/home/wholemessage?projectId=${project.id}`;
+  }
+  return null;
+}
+
 export default function Header() {
   const router = useRouter();
   const { projects, setProjects, setAuthenticatedId } = useApp();
@@ -220,17 +234,8 @@ export default function Header() {
   }
 
   function openProject(project: ProjectWithRelations) {
-    let destination: string;
-
-    if (quickAction === "Students") {
-      destination = `/home/${project.id}/students?id=${project.id}`;
-    } else if (quickAction === "Jobs") {
-      destination = `/home/jobs?id=${project.id}`;
-    } else if (quickAction === "Transactions") {
-      destination = `/home/wholemessage?projectId=${project.id}`;
-    } else {
-      return;
-    }
+    const destination = getProjectDestination(quickAction, project);
+    if (!destination) return;
 
     setQuickAction(null);
     setProjectSearch("");
@@ -311,28 +316,41 @@ export default function Header() {
                 </button>
               ))}
 
-              {navigation.map((item) => (
-                <button
-                  key={`${item.name}-desktop`}
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={quickAction === item.name}
-                  onClick={() => void openProjectPicker(item.name)}
-                  className={`hidden whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:block lg:px-4 ${
-                    isActive(item.name)
-                      ? "bg-blue-600/15 text-blue-300"
-                      : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
-                  }`}
-                >
-                  {item.name}
-                </button>
-              ))}
+              {navigation.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={`${item.name}-desktop`}
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={quickAction === item.name}
+                    onClick={() => void openProjectPicker(item.name)}
+                    className={`hidden items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:flex lg:px-4 ${
+                      isActive(item.name)
+                        ? "bg-blue-600/15 text-blue-300"
+                        : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                    }`}
+                  >
+                    <Icon size={16} />
+                    {item.name}
+                  </button>
+                );
+              })}
+
+              <Link
+                href="/home/settings"
+                aria-label="Settings"
+                onClick={() => setCurrentPath("/home/settings")}
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex md:hidden sm:text-xs"
+              >
+                Settings
+              </Link>
 
               <Link
                 href="/home/settings"
                 aria-label="Settings"
                 title="Settings"
-                className="flex size-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/[0.05] hover:text-white sm:ml-1 md:hidden"
+                className="flex size-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/[0.05] hover:text-white sm:hidden"
               >
                 <Settings size={18} />
               </Link>
@@ -524,6 +542,20 @@ export default function Header() {
                     <button
                       key={project.id}
                       type="button"
+                      onPointerEnter={() => {
+                        const destination = getProjectDestination(
+                          quickAction,
+                          project
+                        );
+                        if (destination) router.prefetch(destination);
+                      }}
+                      onFocus={() => {
+                        const destination = getProjectDestination(
+                          quickAction,
+                          project
+                        );
+                        if (destination) router.prefetch(destination);
+                      }}
                       onClick={() => openProject(project)}
                       className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#080E19] p-3 text-left transition hover:border-blue-400/25 hover:bg-blue-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-4 sm:p-4"
                     >

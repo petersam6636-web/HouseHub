@@ -35,6 +35,11 @@ import { supabase } from "@/lib/supabase-client";
 import { getErrorMessage } from "@/lib/errorMessage";
 import useApp from "@/lib/useApp";
 import { syncProjectJobAssignments } from "@/lib/jobScheduling";
+import {
+  isStrongPassword,
+  PASSWORD_REQUIREMENTS,
+  STRONG_PASSWORD_PATTERN,
+} from "@/lib/passwordValidation";
 
 type Toast = {
   type: "success" | "error";
@@ -64,7 +69,11 @@ type StudentImageField =
 type StudentImages = Record<StudentImageField, File | null>;
 type StudentPreviewUrls = Record<StudentImageField, string | null>;
 
-const STUDENT_IMAGE_BUCKET = "logos";
+const STUDENT_IMAGE_BUCKETS: Record<StudentImageField, string> = {
+  profile_image: "students",
+  nhi_image: "cards",
+  birth_cer_image: "cards2",
+};
 
 const initialFormData: StudentFormData = {
   full_name: "",
@@ -425,8 +434,8 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
 
     if (step === 1) {
       return (
-        formData.password.trim().length >= 4 &&
-        confirmPassword.trim().length >= 4 &&
+        isStrongPassword(formData.password) &&
+        isStrongPassword(confirmPassword) &&
         formData.password === confirmPassword
       );
     }
@@ -460,6 +469,14 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
   }, [step, formData, images, confirmPassword]);
 
   const nextStep = () => {
+    if (step === 1 && !isStrongPassword(formData.password)) {
+      setToast({
+        type: "error",
+        message: PASSWORD_REQUIREMENTS,
+      });
+      return;
+    }
+
     if (!isStepValid) {
       setToast({
         type: "error",
@@ -491,8 +508,9 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
 
     const path = `students/${projectId}/${userId}/${field}-${crypto.randomUUID()}.${extension}`;
 
+    const bucket = STUDENT_IMAGE_BUCKETS[field];
     const { error } = await supabase.storage
-      .from(STUDENT_IMAGE_BUCKET)
+      .from(bucket)
       .upload(path, file, {
         cacheControl: "3600",
         contentType: file.type,
@@ -502,10 +520,11 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
     if (error) throw error;
 
     const { data } = supabase.storage
-      .from(STUDENT_IMAGE_BUCKET)
+      .from(bucket)
       .getPublicUrl(path);
 
     return {
+      bucket,
       path,
       url: data.publicUrl,
     };
@@ -530,6 +549,14 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
       return;
     }
 
+    if (!isStrongPassword(formData.password)) {
+      setToast({
+        type: "error",
+        message: PASSWORD_REQUIREMENTS,
+      });
+      return;
+    }
+
     if (formData.password !== confirmPassword) {
       setToast({
         type: "error",
@@ -541,7 +568,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
     setIsSubmitting(true);
     setToast(null);
 
-    const uploadedPaths: string[] = [];
+    const uploadedImages: { bucket: string; path: string }[] = [];
 
     try {
       const {
@@ -565,7 +592,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
           "profile_image",
           user.id
         );
-        uploadedPaths.push(result.path);
+        uploadedImages.push({ bucket: result.bucket, path: result.path });
         profileImage = result.url;
       }
 
@@ -575,7 +602,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
           "nhi_image",
           user.id
         );
-        uploadedPaths.push(result.path);
+        uploadedImages.push({ bucket: result.bucket, path: result.path });
         nhiImage = result.url;
       }
 
@@ -585,7 +612,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
           "birth_cer_image",
           user.id
         );
-        uploadedPaths.push(result.path);
+        uploadedImages.push({ bucket: result.bucket, path: result.path });
         birthCertificateImage = result.url;
       }
 
@@ -661,21 +688,29 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
     } catch (error) {
       let cleanupErrorMessage: string | null = null;
 
-      if (uploadedPaths.length > 0) {
+      if (uploadedImages.length > 0) {
         try {
-          const { error: cleanupError } = await supabase.storage
-            .from(STUDENT_IMAGE_BUCKET)
-            .remove(uploadedPaths);
+          const bucketNames = [
+            ...new Set(uploadedImages.map((image) => image.bucket)),
+          ];
+          for (const bucket of bucketNames) {
+            const paths = uploadedImages
+              .filter((image) => image.bucket === bucket)
+              .map((image) => image.path);
+            const { error: cleanupError } = await supabase.storage
+              .from(bucket)
+              .remove(paths);
 
-          if (cleanupError) {
-            console.error(
-              "Unable to clean up uploaded student images.",
-              cleanupError
-            );
-            cleanupErrorMessage = getErrorMessage(
-              cleanupError,
-              "Unable to clean up uploaded student images."
-            );
+            if (cleanupError) {
+              console.error(
+                "Unable to clean up uploaded student images.",
+                cleanupError
+              );
+              cleanupErrorMessage = getErrorMessage(
+                cleanupError,
+                "Unable to clean up uploaded student images."
+              );
+            }
           }
         } catch (cleanupError) {
           console.error(
@@ -800,6 +835,7 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
             <Field label="Index number" optional>
               <input
                 value={formData.index_number}
+                inputMode="numeric"
                 onChange={(event) =>
                   updateField("index_number", event.target.value)
                 }
@@ -852,11 +888,14 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 required
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
+                minLength={8}
+                pattern={STRONG_PASSWORD_PATTERN.source}
+                title={PASSWORD_REQUIREMENTS}
                 value={formData.password}
                 onChange={(event) =>
                   updateField("password", event.target.value)
                 }
-                placeholder="Create a security password"
+                placeholder="Use a strong password"
                 className={`${inputClass} pl-10 pr-12`}
               />
 
@@ -875,6 +914,9 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 )}
               </button>
             </div>
+            <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
+              {PASSWORD_REQUIREMENTS}
+            </p>
           </Field>
 
           <Field label="Confirm security password">
@@ -888,6 +930,9 @@ function StudentRegisterForm({ projectId }: { projectId: string }) {
                 required
                 type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
+                minLength={8}
+                pattern={STRONG_PASSWORD_PATTERN.source}
+                title={PASSWORD_REQUIREMENTS}
                 value={confirmPassword}
                 onChange={(event) =>
                   setConfirmPassword(event.target.value)
