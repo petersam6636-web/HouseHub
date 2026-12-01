@@ -486,7 +486,7 @@ export default function CreateProject() {
                       {/* School name */}
                       <div>
                         <label className="mb-2 block text-[11px] font-medium text-slate-300">
-                          School name
+                          Student identity
                         </label>
 
                         <div className="relative">
@@ -501,7 +501,7 @@ export default function CreateProject() {
                             onChange={(e) =>
                               updateField("school_name", e.target.value)
                             }
-                            placeholder="e.g. Schoolee"
+                            placeholder="e.g. 2025 Squad"
                             className={inputClass}
                           />
                         </div>

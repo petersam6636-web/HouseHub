@@ -416,7 +416,6 @@ function ExeatDashboardContent() {
     );
   }
 
-  const today = getTodayDate();
   const backHref = `/home/students/view?id=${encodeURIComponent(student.id)}&projectId=${encodeURIComponent(project.id)}`;
 
   return (
@@ -616,6 +615,7 @@ function ExeatDashboardContent() {
         createPortal(
           <div
             className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#030712]/75 p-3 backdrop-blur-md sm:p-5"
+            style={{ animation: "househub-backdrop-in 200ms ease-out both" }}
             onClick={closeForm}
           >
             <section
@@ -623,6 +623,7 @@ function ExeatDashboardContent() {
               aria-modal="true"
               aria-labelledby="exeat-form-title"
               onClick={(event) => event.stopPropagation()}
+              style={{ animation: "househub-modal-in 200ms ease-out both" }}
               className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-[24px] border border-blue-400/[0.14] bg-[#0b1424] p-4 shadow-[0_28px_100px_rgba(0,0,0,0.6)] sm:max-h-[calc(100dvh-2.5rem)] sm:p-6"
             >
               <div className="flex items-start justify-between gap-4">
@@ -652,38 +653,34 @@ function ExeatDashboardContent() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block space-y-2 text-xs font-medium text-slate-300">
-                    Housemaster name
-                    <input
-                      autoComplete="name"
-                      maxLength={100}
-                      required
-                      value={housemasterName}
-                      onChange={(event) => setHousemasterName(event.target.value)}
-                      placeholder="Enter housemaster's name"
-                      className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
-                    />
-                  </label>
-                  <div className="space-y-2 text-xs font-medium text-slate-300">
-                    <span className="block">Date issued</span>
-                    <div className="flex min-h-[46px] items-center gap-2 rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-slate-300">
-                      <CalendarDays size={15} className="text-blue-300" />
-                      {formatDate(today)}
-                    </div>
-                  </div>
-                </div>
+                <label className="block space-y-2 text-xs font-medium text-slate-300">
+                  Housemaster name
+                  <input
+                    autoComplete="name"
+                    maxLength={100}
+                    required
+                    value={housemasterName}
+                    onChange={(event) => setHousemasterName(event.target.value)}
+                    placeholder="Enter housemaster's name"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
+                  />
+                </label>
 
                 <label className="block space-y-2 text-xs font-medium text-slate-300">
                   Message
                   <textarea
                     required
                     maxLength={1000}
-                    rows={3}
+                    rows={1}
                     value={message}
-                    onChange={(event) => setMessage(event.target.value)}
+                    onChange={(event) => {
+                      const textarea = event.currentTarget;
+                      textarea.style.height = "auto";
+                      textarea.style.height = `${textarea.scrollHeight}px`;
+                      setMessage(textarea.value);
+                    }}
                     placeholder="Add a note about this Exeat"
-                    className="w-full resize-y rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
+                    className="w-full resize-none overflow-hidden rounded-xl border border-white/[0.08] bg-[#060d18] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 focus:ring-2 focus:ring-blue-500/10"
                   />
                 </label>
 
@@ -795,6 +792,7 @@ function ExeatDashboardContent() {
             aria-modal="true"
             aria-label="Exeat image"
             className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/85 p-2 backdrop-blur-sm sm:p-4"
+            style={{ animation: "househub-backdrop-in 200ms ease-out both" }}
             onClick={() => setExpandedExeat(null)}
           >
             <button
@@ -807,6 +805,7 @@ function ExeatDashboardContent() {
             </button>
             <div
               className="flex max-h-[100dvh] w-full max-w-6xl flex-col items-center gap-2 sm:gap-3"
+              style={{ animation: "househub-modal-in 200ms ease-out both" }}
               onClick={(event) => event.stopPropagation()}
             >
               <Image

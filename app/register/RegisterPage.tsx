@@ -101,10 +101,14 @@ export default function RegisterPage() {
   const isPending = pendingAction !== null;
 
   useGSAP(() => {
-    gsap.from(".register-card", {
-      scale: 0,
+    gsap.fromTo(".register-card", {
+      scale: 0.96,
       opacity: 0,
-      duration: 0.2
+    }, {
+      scale: 1,
+      opacity: 1,
+      duration: 0.2,
+      ease: "power2.out",
     });
   }, { scope: pageRef, dependencies: [mode] });
 
@@ -154,7 +158,14 @@ export default function RegisterPage() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="password">Password</label>
+            <div className="password-label-row">
+              <label htmlFor="password">Password</label>
+              {mode === "signin" && (
+                <Link className="forgot-password-link" href="/home/forget">
+                  Forgot password?
+                </Link>
+              )}
+            </div>
             <input
               id="password"
               type="password"
