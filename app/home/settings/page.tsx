@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Header from "@/components/Header";
-import DeveloperCard from "@/components/DeveloperCard";
+import AboutDeveloperCard from "@/components/AboutDeveloper";
 import SignOutConfirmation from "@/components/SignOutConfirmation";
 import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
 import { supabase } from "@/lib/supabase-client";
@@ -283,7 +283,7 @@ export default function SettingsPage() {
                 <section
                   role="dialog"
                   aria-modal="true"
-                  aria-labelledby="developer-card-title"
+                  aria-label="About the developer"
                   className="relative w-full max-w-sm text-white"
                 >
                   <button
@@ -294,7 +294,7 @@ export default function SettingsPage() {
                   >
                     <X size={16} />
                   </button>
-                  <DeveloperCard />
+                  <AboutDeveloperCard />
                 </section>
               </div>,
               document.body

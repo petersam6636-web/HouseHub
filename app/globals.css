@@ -136,13 +136,23 @@ a {
   --accent-hover: #60a5fa;
   --focus-ring: rgb(59 130 246 / 24%);
 
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
   display: flex;
-  min-height: 100svh;
-  align-items: center;
+  min-height: 100dvh;
+  align-items: safe center;
   justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 28px 20px;
   background: var(--background);
   color-scheme: dark;
+  scrollbar-width: none;
+}
+
+.register-page::-webkit-scrollbar {
+  display: none;
 }
 
 .register-card {

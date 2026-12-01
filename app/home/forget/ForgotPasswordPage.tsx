@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, KeyRound, Mail, RefreshCw } from "lucide-react";
 
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
@@ -13,10 +14,24 @@ import {
 } from "@/lib/passwordValidation";
 import { supabase } from "@/lib/supabase-client";
 
-type RecoveryMode = "request" | "update" | "complete";
+type RecoveryMode =
+  | "request"
+  | "verifying"
+  | "update"
+  | "complete"
+  | "invalid";
 
-export default function ForgotPasswordPage() {
-  const [mode, setMode] = useState<RecoveryMode>("request");
+type ForgotPasswordPageProps = {
+  pageMode?: "request" | "reset";
+};
+
+export default function ForgotPasswordPage({
+  pageMode = "request",
+}: ForgotPasswordPageProps) {
+  const router = useRouter();
+  const [mode, setMode] = useState<RecoveryMode>(
+    pageMode === "reset" ? "verifying" : "request"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -27,17 +42,25 @@ export default function ForgotPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    let active = true;
+    if (pageMode !== "reset") {
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const hasRecoveryMarker =
+        query.has("code") ||
+        query.get("type") === "recovery" ||
+        hash.get("type") === "recovery";
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") {
-        setEmail(session?.user.email ?? "");
-        setFeedback("");
-        setMode("update");
+      if (hasRecoveryMarker) {
+        router.replace(
+          `/home/forget/reset${window.location.search}${window.location.hash}`
+        );
       }
-    });
+
+      return;
+    }
+
+    let active = true;
+    let recoveryEventReceived = false;
 
     const query = new URLSearchParams(window.location.search);
     const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -46,19 +69,45 @@ export default function ForgotPasswordPage() {
       query.get("type") === "recovery" ||
       hash.get("type") === "recovery";
 
-    if (hasRecoveryMarker) {
-      void supabase.auth.getSession().then(({ data, error }) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        recoveryEventReceived = true;
+        setEmail(session.user.email ?? "");
+        setFeedback("");
+        setMode("update");
+      }
+    });
+
+    if (!hasRecoveryMarker) {
+      setFeedbackType("error");
+      setFeedback("This reset link is invalid or expired. Request a new link.");
+      setMode("invalid");
+
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
+    }
+
+    void supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
         if (!active) return;
 
         if (error) {
           console.error("Unable to verify password recovery session.", error);
           setFeedbackType("error");
-          setFeedback("This reset link could not be verified. Request a new link.");
+          setFeedback(
+            "This reset link could not be verified. Request a new link."
+          );
+          setMode("invalid");
           return;
         }
 
-        if (data.session) {
-          setEmail(data.session.user.email ?? "");
+        if (data.session || recoveryEventReceived) {
+          if (data.session) setEmail(data.session.user.email ?? "");
           setFeedback("");
           setMode("update");
           return;
@@ -66,14 +115,23 @@ export default function ForgotPasswordPage() {
 
         setFeedbackType("error");
         setFeedback("This reset link is invalid or expired. Request a new link.");
+        setMode("invalid");
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        console.error("Unable to load password recovery session.", error);
+        setFeedbackType("error");
+        setFeedback(
+          "This reset link could not be verified. Request a new link."
+        );
+        setMode("invalid");
       });
-    }
 
     return () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [pageMode, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,7 +144,7 @@ export default function ForgotPasswordPage() {
         const { error } = await supabase.auth.resetPasswordForEmail(
           email.trim(),
           {
-            redirectTo: `${window.location.origin}/home/forget`,
+            redirectTo: `${window.location.origin}/home/forget/reset`,
           }
         );
 
@@ -134,6 +192,20 @@ export default function ForgotPasswordPage() {
       setFeedbackType("success");
       setFeedback("Your password has been updated.");
       setMode("complete");
+
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: "local",
+      });
+      if (signOutError) {
+        console.error(
+          "Unable to sign out after password recovery.",
+          signOutError
+        );
+        setFeedbackType("error");
+        setFeedback(
+          "Your password was updated, but we couldn't sign you out automatically. Please sign out before continuing."
+        );
+      }
     } catch (error) {
       console.error("Unable to update account password.", error);
       setFeedbackType("error");
@@ -148,6 +220,27 @@ export default function ForgotPasswordPage() {
   }
 
   const isUpdating = mode === "update";
+  const isRecoveryPage = pageMode === "reset";
+  const heading =
+    mode === "complete"
+      ? "Password updated"
+      : mode === "invalid"
+        ? "Reset link unavailable"
+        : isUpdating
+          ? "Choose a new password"
+          : isRecoveryPage
+            ? "Verifying reset link"
+            : "Reset your password";
+  const description =
+    mode === "complete"
+      ? "Use your new password to sign in to HouseHub."
+      : mode === "invalid"
+        ? "Request a new reset link to choose a new password."
+        : isUpdating
+          ? "Enter and confirm the new password for your account."
+          : isRecoveryPage
+            ? "Please wait while we verify your secure reset link."
+            : "Enter your account email and we will send you a secure reset link.";
 
   return (
     <main className="register-page">
@@ -171,114 +264,113 @@ export default function ForgotPasswordPage() {
 
         <header className="form-heading">
           <p className="form-eyebrow">ACCOUNT RECOVERY</p>
-          <h1 id="recovery-heading">
-            {mode === "complete"
-              ? "Password updated"
-              : isUpdating
-                ? "Choose a new password"
-                : "Reset your password"}
-          </h1>
-          <p>
-            {mode === "complete"
-              ? "Your HouseHub account is ready to use."
-              : isUpdating
-                ? "Enter and confirm the new password for your account."
-                : "Enter your account email and we will send you a secure reset link."}
-          </p>
+          <h1 id="recovery-heading">{heading}</h1>
+          <p>{description}</p>
         </header>
 
-        {mode !== "complete" && (
-          <form className="auth-form" onSubmit={handleSubmit}>
-            {!isUpdating ? (
-              <div className="form-field">
-                <label htmlFor="recovery-email">Email address</label>
-                <input
-                  id="recovery-email"
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-            ) : (
-              <>
+        {mode !== "complete" &&
+          mode !== "invalid" &&
+          (!isRecoveryPage || isUpdating) && (
+            <form className="auth-form" onSubmit={handleSubmit}>
+              {!isRecoveryPage ? (
                 <div className="form-field">
-                  <label htmlFor="new-password">New password</label>
+                  <label htmlFor="recovery-email">Email address</label>
                   <input
-                    id="new-password"
-                    type="password"
-                    name="new-password"
-                    autoComplete="new-password"
-                    placeholder="Create a strong password"
-                    minLength={8}
-                    pattern={STRONG_PASSWORD_PATTERN.source}
-                    title={PASSWORD_REQUIREMENTS}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    id="recovery-email"
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
                     required
                     disabled={isSubmitting}
                   />
-                  <PasswordStrengthFeedback password={password} />
                 </div>
-                <div className="form-field">
-                  <label htmlFor="confirm-password">Confirm new password</label>
-                  <input
-                    id="confirm-password"
-                    type="password"
-                    name="confirm-password"
-                    autoComplete="new-password"
-                    placeholder="Enter your new password again"
-                    minLength={8}
-                    pattern={STRONG_PASSWORD_PATTERN.source}
-                    title={PASSWORD_REQUIREMENTS}
-                    value={confirmPassword}
-                    onChange={(event) =>
-                      setConfirmPassword(event.target.value)
-                    }
-                    required
-                    disabled={isSubmitting}
-                  />
-                  <PasswordStrengthFeedback password={confirmPassword} />
-                </div>
-              </>
-            )}
-
-            {feedback && (
-              <p
-                className={`auth-feedback ${feedbackType === "success" ? "auth-success" : "auth-error"}`}
-                role={feedbackType === "error" ? "alert" : "status"}
-              >
-                {feedback}
-              </p>
-            )}
-
-            <button
-              className="submit-button"
-              type="submit"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <RefreshCw size={15} className="animate-spin" />
-              ) : isUpdating ? (
-                <KeyRound size={15} />
               ) : (
-                <Mail size={15} />
+                <>
+                  <div className="form-field">
+                    <label htmlFor="new-password">New password</label>
+                    <input
+                      id="new-password"
+                      type="password"
+                      name="new-password"
+                      autoComplete="new-password"
+                      placeholder="Create a strong password"
+                      minLength={8}
+                      pattern={STRONG_PASSWORD_PATTERN.source}
+                      title={PASSWORD_REQUIREMENTS}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      disabled={isSubmitting}
+                    />
+                    <PasswordStrengthFeedback password={password} />
+                  </div>
+                  <div className="form-field">
+                    <label htmlFor="confirm-password">Confirm new password</label>
+                    <input
+                      id="confirm-password"
+                      type="password"
+                      name="confirm-password"
+                      autoComplete="new-password"
+                      placeholder="Enter your new password again"
+                      minLength={8}
+                      pattern={STRONG_PASSWORD_PATTERN.source}
+                      title={PASSWORD_REQUIREMENTS}
+                      value={confirmPassword}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
+                      required
+                      disabled={isSubmitting}
+                    />
+                    <PasswordStrengthFeedback password={confirmPassword} />
+                  </div>
+                </>
               )}
-              {isSubmitting
-                ? "Please wait..."
-                : isUpdating
-                  ? "Update password"
-                  : "Send reset link"}
-            </button>
-          </form>
+
+              {feedback && (
+                <p
+                  className={`auth-feedback ${feedbackType === "success" ? "auth-success" : "auth-error"}`}
+                  role={feedbackType === "error" ? "alert" : "status"}
+                >
+                  {feedback}
+                </p>
+              )}
+
+              <button
+                className="submit-button"
+                type="submit"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <RefreshCw size={15} className="animate-spin" />
+                ) : isUpdating ? (
+                  <KeyRound size={15} />
+                ) : (
+                  <Mail size={15} />
+                )}
+                {isSubmitting
+                  ? "Please wait..."
+                  : isUpdating
+                    ? "Update password"
+                    : "Send reset link"}
+              </button>
+            </form>
+          )}
+
+        {isRecoveryPage && mode === "verifying" && (
+          <p className="auth-feedback auth-success" role="status">
+            Verifying your reset link...
+          </p>
         )}
 
-        {mode === "complete" && (
-          <p className="auth-feedback auth-success" role="status">
+        {(mode === "complete" || mode === "invalid") && (
+          <p
+            className={`auth-feedback ${feedbackType === "success" ? "auth-success" : "auth-error"}`}
+            role={feedbackType === "error" ? "alert" : "status"}
+          >
             {feedback}
           </p>
         )}
@@ -286,10 +378,12 @@ export default function ForgotPasswordPage() {
         <p className="auth-switch">
           <Link
             className="forgot-password-link"
-            href="/home/register"
+            href={mode === "invalid" ? "/home/forget" : "/home/register"}
           >
             <ArrowLeft size={13} />
-            Back to sign in
+            {mode === "invalid"
+              ? "Request another reset link"
+              : "Back to sign in"}
           </Link>
         </p>
       </section>

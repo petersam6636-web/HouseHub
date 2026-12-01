@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
 import { AlertCircle, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import { getErrorMessage } from "@/lib/errorMessage";
@@ -21,6 +22,7 @@ type GateState = "signed-out" | "checking" | "setup" | "ready" | "error";
 export default function AuthorizationPasswordGate({
   onReadinessChange,
 }: AuthorizationPasswordGateProps) {
+  const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(null);
   const [state, setState] = useState<GateState>("signed-out");
   const userIdRef = useRef<string | null>(null);
@@ -29,8 +31,10 @@ export default function AuthorizationPasswordGate({
   const [confirmation, setConfirmation] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const isAuthenticationPage =
+    pathname === "/home/register" || pathname.startsWith("/home/forget");
   const isOpen =
-    state !== "signed-out" && state !== "ready";
+    !isAuthenticationPage && state !== "signed-out" && state !== "ready";
 
   useEffect(() => {
     if (!isOpen) return;

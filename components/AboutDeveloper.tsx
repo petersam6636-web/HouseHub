@@ -32,7 +32,7 @@ export default function AboutDeveloperCard() {
           <div className="relative h-full w-full rounded-[26px] bg-gradient-to-br from-blue-300 via-blue-600 to-[#152C48] p-[3px] shadow-2xl shadow-blue-950/60">
             <div className="relative h-full w-full overflow-hidden rounded-[23px] border border-white/10 bg-[#0A1423] p-2">
               <Image
-                src="/dev{craft}.png"
+                src="/dev_craft.png"
                 alt="DevCraft Logo"
                 fill
                 priority
