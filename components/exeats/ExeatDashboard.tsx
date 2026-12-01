@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -535,9 +536,12 @@ function ExeatDashboardContent() {
                     aria-label={`View Exeat image for ${studentNames.get(exeat.student_id) ?? "student"}`}
                     className="group relative block aspect-[16/10] w-full overflow-hidden bg-[#060d18] text-left"
                   >
-                    <img
+                    <Image
                       src={exeat.exeat_image}
                       alt={`Exeat image for ${studentNames.get(exeat.student_id) ?? "student"}`}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      unoptimized
                       className="size-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
                     <span className="absolute bottom-3 right-3 rounded-lg border border-white/10 bg-[#060d18]/80 px-2.5 py-1.5 text-[10px] font-medium text-slate-200 backdrop-blur">
@@ -727,10 +731,12 @@ function ExeatDashboardContent() {
                   />
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-300">
                     {imagePreview ? (
-                      <img
+                      <Image
                         src={imagePreview}
                         alt="Selected Exeat"
-                        className="size-full object-cover"
+                        fill
+                        unoptimized
+                        className="object-cover"
                       />
                     ) : (
                       <Upload size={20} />
@@ -813,9 +819,13 @@ function ExeatDashboardContent() {
               className="flex max-h-[100dvh] w-full max-w-6xl flex-col items-center gap-2 sm:gap-3"
               onClick={(event) => event.stopPropagation()}
             >
-              <img
+              <Image
                 src={expandedExeat.exeat_image}
                 alt={`Exeat image for ${studentNames.get(expandedExeat.student_id) ?? "student"}`}
+                width={1600}
+                height={1200}
+                sizes="100vw"
+                unoptimized
                 className="max-h-[calc(100dvh-5rem)] max-w-[calc(100vw-1rem)] rounded-xl object-contain sm:max-h-[82dvh] sm:max-w-full"
               />
               <p className="max-w-full truncate text-center text-sm font-medium text-white">
