@@ -1,4 +1,7 @@
-import { getErrorMessage } from "@/lib/projectService";
+import {
+  fetchProjectSchedulingFieldsForUser,
+  getErrorMessage,
+} from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import type {
   StudentPartTimeJob,
@@ -70,39 +73,18 @@ async function runScheduleProjectJobs(
   jobType: ScheduledJobType,
   enforceCooldown: boolean
 ): Promise<ScheduleProjectJobsResult> {
-  let project: {
-    id: string;
-    academic_year: string;
-    daily_next_ran_at: string | null;
-    part_time_next_run_at: string | null;
-  } | null;
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
 
-  if (jobType === "daily") {
-    const { data, error } = await supabase
-      .from("projects")
-      .select("id, academic_year, daily_next_ran_at")
-      .eq("id", projectId)
-      .maybeSingle();
+  if (userError) throw userError;
+  if (!user) throw new Error("Please sign in to schedule project jobs.");
 
-    if (error) throw error;
-    project = data
-      ? { ...data, part_time_next_run_at: null }
-      : null;
-  } else {
-    const { data, error } = await supabase
-      .from("projects")
-      .select("id, academic_year, part_time_next_run_at")
-      .eq("id", projectId)
-      .maybeSingle();
-
-    if (error) throw error;
-    project = data
-      ? {
-          ...data,
-          daily_next_ran_at: null,
-        }
-      : null;
-  }
+  const project = await fetchProjectSchedulingFieldsForUser(
+    user.id,
+    projectId
+  );
 
   if (!project) throw new Error("The project could not be found.");
 
@@ -381,15 +363,19 @@ export function scheduleProjectJobs(
 }
 
 export async function syncProjectJobAssignments(projectId: string) {
-  const { data: project, error: projectError } = await supabase
-    .from("projects")
-    .select(
-      "daily_time, daily_next_ran_at, part_time, part_time_next_run_at"
-    )
-    .eq("id", projectId)
-    .maybeSingle();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
 
-  if (projectError) throw projectError;
+  if (userError) throw userError;
+  if (!user) throw new Error("Please sign in to schedule project jobs.");
+
+  const project = await fetchProjectSchedulingFieldsForUser(
+    user.id,
+    projectId
+  );
+
   if (!project) throw new Error("The project could not be found.");
 
   const failures: string[] = [];

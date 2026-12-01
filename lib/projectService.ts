@@ -32,6 +32,15 @@ const projectRelations = `
   part_time_jobs(*)
 `;
 
+export type ProjectSchedulingFields = {
+  id: string;
+  academic_year: string;
+  daily_time: string | null;
+  daily_next_ran_at: string | null;
+  part_time: string | null;
+  part_time_next_run_at: string | null;
+};
+
 async function getProjectOwnerIds(userId: string): Promise<string[]> {
   const { data, error } = await supabase
     .from("link_user")
@@ -81,4 +90,23 @@ export async function fetchProjectForUser(
   if (error) throw error;
 
   return data as ProjectWithRelations | null;
+}
+
+export async function fetchProjectSchedulingFieldsForUser(
+  userId: string,
+  projectId: string
+): Promise<ProjectSchedulingFields | null> {
+  const projectOwnerIds = await getProjectOwnerIds(userId);
+  const { data, error } = await supabase
+    .from("projects")
+    .select(
+      "id, academic_year, daily_time, daily_next_ran_at, part_time, part_time_next_run_at"
+    )
+    .in("user_id", projectOwnerIds)
+    .eq("id", projectId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data;
 }
