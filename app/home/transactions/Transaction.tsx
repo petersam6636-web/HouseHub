@@ -31,10 +31,12 @@ import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import useApp from "@/lib/useApp";
 import { getStudentBalance } from "@/lib/studentBalance";
 import { verifyProjectPassword } from "@/lib/projectPassword";
+import { fetchProjectForUser } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import type {
   Amount,
   Transaction,
+  ProjectWithRelations,
   StudentDetailsWithRelations,
 } from "@/types";
 
@@ -240,7 +242,7 @@ export default function StudentTransactionsPage() {
   const studentId = searchParams.get("studentId");
   const projectId = searchParams.get("projectId");
 
-  const { projects, setProjects } = useApp();
+  const { projects, setProjects, authenticatedId } = useApp();
 
   const project = projects.find(
     (item) => item.id === projectId
@@ -517,7 +519,7 @@ export default function StudentTransactionsPage() {
 
       // Use the server-returned transaction immediately,
       // then refresh the project and complete transaction history.
-      let refreshedProject: Record<string, unknown> = {};
+      let refreshedProject: Partial<ProjectWithRelations> = {};
 
       let refreshedTransactions: Transaction[] = [
         newTransaction,
@@ -527,13 +529,13 @@ export default function StudentTransactionsPage() {
       ];
 
       try {
+        if (!authenticatedId) {
+          throw new Error("Your session expired while refreshing the project.");
+        }
+
         const [projectResult, transactionsResult] =
           await Promise.all([
-            supabase
-              .from("projects")
-              .select("*")
-              .eq("id", project.id)
-              .single(),
+            fetchProjectForUser(authenticatedId, project.id),
 
             supabase
               .from("transactions")
@@ -542,10 +544,10 @@ export default function StudentTransactionsPage() {
               .order("created_at", { ascending: false }),
           ]);
 
-        if (!projectResult.error && projectResult.data) {
-          refreshedProject =
-            projectResult.data as Record<string, unknown>;
+        if (!projectResult) {
+          throw new Error("The project could not be found.");
         }
+        refreshedProject = projectResult;
 
         if (
           !transactionsResult.error &&
