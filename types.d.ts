@@ -231,6 +231,12 @@ export type ProjectWithRelations = {
   part_time_jobs: PartTimeJob[];
 };
 
+export type Password = {
+  id:  string;
+  user_id: string;
+  password: string;
+  created_at: string;
+}
 export type ProjectSummary = Pick<
   ProjectWithRelations,
   | "id"

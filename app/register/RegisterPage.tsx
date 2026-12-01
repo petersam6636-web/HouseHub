@@ -12,10 +12,13 @@ import { supabase } from "@/lib/supabase-client";
 type AuthMode = "signin" | "signup";
 type PendingAction = "email" | null;
 
+const linkPathPattern =
+  /^\/home\/link\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function getPostAuthPath() {
   const nextPath = new URLSearchParams(window.location.search).get("next");
 
-  return nextPath && /^\/home\/link\/[a-z0-9-]+$/i.test(nextPath)
+  return nextPath && linkPathPattern.test(nextPath)
     ? nextPath
     : "/home";
 }

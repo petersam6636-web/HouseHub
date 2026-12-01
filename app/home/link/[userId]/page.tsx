@@ -4,6 +4,7 @@ import LinkAnimationFlow from "./LinkAnimationFlow";
 
 type LinkAnimationPageProps = {
   params: Promise<{ userId: string }>;
+  searchParams: Promise<{ id?: string | string[] }>;
 };
 
 export default function LinkAnimationPage({ params }: LinkAnimationPageProps) {
@@ -18,14 +19,24 @@ export default function LinkAnimationPage({ params }: LinkAnimationPageProps) {
           />
         }
       >
-        <LinkAnimationContent params={params} />
+        <LinkAnimationContent params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function LinkAnimationContent({ params }: LinkAnimationPageProps) {
-  const { userId } = await params;
+async function LinkAnimationContent({
+  params,
+  searchParams,
+}: LinkAnimationPageProps) {
+  const [{ userId: routeUserId }, { id: queryUserId }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const userId =
+    routeUserId === "anmate" && typeof queryUserId === "string"
+      ? queryUserId
+      : routeUserId;
 
   return <LinkAnimationFlow userId={userId} />;
 }

@@ -13,6 +13,8 @@ type LinkAnimationFlowProps = {
 type LinkStatus = "checking" | "linking" | "complete" | "error";
 
 const animationDuration = 5000;
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function hasLink(userId: string, linkUserId: string) {
   const { data, error } = await supabase
@@ -55,6 +57,12 @@ export default function LinkAnimationFlow({
     async function linkAccount() {
       setStatus("checking");
       setErrorMessage(null);
+
+      if (!uuidPattern.test(userId)) {
+        throw new Error(
+          "This QR code does not contain a valid account ID. Ask the account owner to refresh their QR code."
+        );
+      }
 
       const { data, error } = await supabase.auth.getUser();
       if (error && error.name !== "AuthSessionMissingError") throw error;
