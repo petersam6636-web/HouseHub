@@ -2,35 +2,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   House,
   Wallet,
   ClipboardCheck,
   MessageCircle,
-  ChevronDown,
+  LogOut,
+  X,
   UserRound,
   Settings,
-  LogOut,
 } from "lucide-react";
 
 import AuthEntryButton from "@/components/AuthEntryButton";
+import SignOutConfirmation from "@/components/SignOutConfirmation";
+import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
 
-type LoginUser = {
-  id: string;
-  name: string;
-  email: string;
-  avatar: string;
-};
-
 type HeaderAuthState = {
   isResolved: boolean;
-  user: LoginUser | null;
+  user: AccountProfile | null;
 };
 
 const navigation = [
@@ -62,13 +57,12 @@ const navigation = [
 ];
 
 export default function Header() {
-  const router = useRouter();
   const { setAuthenticatedId } = useApp();
   const [authState, setAuthState] = useState<HeaderAuthState>({
     isResolved: false,
     user: null,
   });
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [currentPath, setCurrentPath] = useState("");
   const [mobilePopup, setMobilePopup] = useState<string | null>(null);
 
@@ -111,7 +105,7 @@ export default function Header() {
 
     function handleRouteChange() {
       setCurrentPath(window.location.pathname);
-      setProfileOpen(false);
+      setAccountOpen(false);
       setMobilePopup(null);
     }
 
@@ -122,34 +116,26 @@ export default function Header() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!accountOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setAccountOpen(false);
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [accountOpen]);
+
   // Subscribe once and use the initial session event to set the header state.
   useEffect(() => {
     let mounted = true;
-
-    function formatUser(user: {
-      id: string;
-      email?: string;
-      user_metadata?: {
-        full_name?: string;
-        name?: string;
-        avatar_url?: string;
-        picture?: string;
-      };
-    }): LoginUser {
-      return {
-        id: user.id,
-        name:
-          user.user_metadata?.full_name ||
-          user.user_metadata?.name ||
-          user.email?.split("@")[0] ||
-          "HouseHub User",
-        email: user.email || "",
-        avatar:
-          user.user_metadata?.avatar_url ||
-          user.user_metadata?.picture ||
-          "",
-      };
-    }
 
     const {
       data: { subscription },
@@ -160,7 +146,7 @@ export default function Header() {
       setAuthenticatedId(user?.id ?? null);
       setAuthState({
         isResolved: true,
-        user: user ? formatUser(user) : null,
+        user: user ? getAccountProfile(user) : null,
       });
     });
 
@@ -204,18 +190,8 @@ export default function Header() {
     );
   }
 
-  async function handleSignOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Unable to sign out.", error);
-      return;
-    }
-
-    setProfileOpen(false);
-    router.replace("/");
-  }
-
   return (
+    <>
     <header className="sticky top-0 z-50 h-[72px] w-full border-b border-white/[0.06] bg-[#05070D]/95 shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl">
       <div className="h-full w-full px-2 sm:px-4 lg:px-8">
         <div className="mx-auto h-full w-full max-w-6xl">
@@ -402,98 +378,9 @@ export default function Header() {
             </nav>
             )}
 
-            {/* RIGHT: User profile - desktop only */}
-            <div className="relative hidden shrink-0 md:block">
-              {showAuthenticatedNavigation ? (
-              <>
-              <button
-                type="button"
-                onClick={() => setProfileOpen((open) => !open)}
-                className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0B1220] p-1.5 pr-2.5 transition-all hover:border-blue-500/40 hover:bg-[#111B2C] lg:gap-3 lg:rounded-2xl lg:pr-3"
-              >
-                {currentLoginUser?.avatar ? (
-                  <img
-                    src={currentLoginUser.avatar}
-                    alt={currentLoginUser.name}
-                    referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-lg object-cover ring-1 ring-blue-500/30 lg:h-9 lg:w-9 lg:rounded-xl"
-                  />
-                ) : (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/15 text-xs font-bold text-blue-400 ring-1 ring-blue-500/20 lg:h-9 lg:w-9 lg:rounded-xl lg:text-sm">
-                    {initials}
-                  </div>
-                )}
-
-                <div className="hidden max-w-[120px] text-left lg:block">
-                  <p className="truncate text-sm font-semibold text-slate-100">
-                    {currentLoginUser?.name || "Loading profile..."}
-                  </p>
-
-                  <p className="truncate text-xs text-slate-500">
-                    {currentLoginUser?.email || "HouseHub account"}
-                  </p>
-                </div>
-
-                <ChevronDown
-                  size={15}
-                  className={`text-slate-500 transition-transform duration-200 ${
-                    profileOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {/* Profile dropdown */}
-              {profileOpen && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Close profile menu"
-                    onClick={() => setProfileOpen(false)}
-                    className="fixed inset-0 z-40 cursor-default"
-                  />
-
-                  <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-64 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101827] p-2 shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
-                    <div className="border-b border-white/[0.06] px-3 py-3">
-                      <p className="truncate text-sm font-semibold text-white">
-                        {currentLoginUser?.name || "HouseHub User"}
-                      </p>
-
-                      <p className="mt-1 truncate text-xs text-slate-500">
-                        {currentLoginUser?.email}
-                      </p>
-                    </div>
-
-                    <Link
-                      href="/home/profile"
-                      onClick={() => setProfileOpen(false)}
-                      className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-blue-500/10 hover:text-blue-400"
-                    >
-                      <UserRound size={17} />
-                      My profile
-                    </Link>
-
-                    <Link
-                      href="/home/settings"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-blue-500/10 hover:text-blue-400"
-                    >
-                      <Settings size={17} />
-                      Settings
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-red-500/10 hover:text-red-400"
-                    >
-                      <LogOut size={17} />
-                      Sign out
-                    </button>
-                  </div>
-                </>
-              )}
-              </>
-              ) : showGetStarted ? (
+            {/* Keep the primary action on desktop; account access is fixed to the viewport corner. */}
+            <div className="hidden shrink-0 md:block">
+              {showGetStarted ? (
                 <AuthEntryButton
                   ariaLabel="Get started with HouseHub"
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_25px_rgba(37,99,235,0.22)] transition hover:bg-blue-500"
@@ -502,15 +389,113 @@ export default function Header() {
                   <ArrowRight size={15} />
                 </AuthEntryButton>
               ) : (
-                <div
-                  aria-hidden="true"
-                  className="h-11 w-[140px] shrink-0"
-                />
+                null
               )}
             </div>
           </div>
         </div>
       </div>
     </header>
+
+    {showAuthenticatedNavigation &&
+      typeof document !== "undefined" &&
+      createPortal(
+        <>
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            aria-label="Open account menu"
+            aria-expanded={accountOpen}
+            className="fixed bottom-5 right-5 z-[1050] flex size-14 items-center justify-center overflow-hidden rounded-2xl border border-blue-300/25 bg-[#101827] text-sm font-bold text-blue-200 shadow-[0_12px_35px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.06] transition hover:-translate-y-0.5 hover:border-blue-300/45 hover:bg-[#152238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:bottom-7 sm:right-7"
+          >
+            {currentLoginUser?.avatar ? (
+              <img
+                src={currentLoginUser.avatar}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="size-full object-cover"
+              />
+            ) : (
+              initials || <UserRound size={20} />
+            )}
+          </button>
+
+          {accountOpen && (
+            <div
+              className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  setAccountOpen(false);
+                }
+              }}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="account-menu-title"
+                className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0B1424] text-white shadow-[0_28px_100px_rgba(0,0,0,0.7)]"
+              >
+                <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+                  <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-300">
+                    <UserRound size={14} />
+                    <h2 id="account-menu-title">Your account</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAccountOpen(false)}
+                    aria-label="Close account menu"
+                    className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 text-slate-400 transition hover:text-white"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-4 p-5">
+                  {currentLoginUser?.avatar ? (
+                    <img
+                      src={currentLoginUser.avatar}
+                      alt={`${currentLoginUser.name} profile`}
+                      referrerPolicy="no-referrer"
+                      className="size-14 shrink-0 rounded-2xl border border-white/[0.08] object-cover"
+                    />
+                  ) : (
+                    <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-blue-400/15 bg-blue-500/[0.09] text-sm font-bold text-blue-200">
+                      {initials}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {currentLoginUser?.name}
+                    </p>
+                    <p className="mt-1 truncate text-xs text-slate-400">
+                      {currentLoginUser?.email || "HouseHub account"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 border-t border-white/[0.07] p-4">
+                  <Link
+                    href="/home/settings"
+                    onClick={() => setAccountOpen(false)}
+                    className="flex min-h-11 items-center justify-between rounded-xl border border-blue-400/15 bg-blue-500/[0.07] px-3.5 text-sm font-medium text-blue-100 transition hover:border-blue-400/25 hover:bg-blue-500/[0.12]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Settings size={16} />
+                      Settings
+                    </span>
+                    <ArrowRight size={15} className="text-blue-300" />
+                  </Link>
+                  <SignOutConfirmation className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-medium text-slate-300 transition hover:bg-red-500/[0.08] hover:text-red-300">
+                    <LogOut size={16} />
+                    Sign out
+                  </SignOutConfirmation>
+                </div>
+              </section>
+            </div>
+          )}
+        </>,
+        document.body
+      )}
+    </>
   );
 }
