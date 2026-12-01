@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   CircleDollarSign,
   Clock3,
+  DoorOpen,
   FileText,
   Layers3,
   MessageCircle,
@@ -312,7 +313,7 @@ export default function ProjectDashboardBento({ project }: Props) {
 
 {/* Dashboard navigation */}
 <div className="flex justify-center">
-  <div className="grid w-full max-w-xl grid-cols-3 gap-3">
+  <div className="grid w-full max-w-xl grid-cols-4 gap-3">
     <Link
       href={`/home/${projectId}/students?id=${projectId}`}
       className="group flex flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -346,6 +347,18 @@ export default function ProjectDashboardBento({ project }: Props) {
       </div>
       <span className="text-[10px] font-medium text-slate-400 group-hover:text-indigo-300">
         Transactions
+      </span>
+    </Link>
+
+    <Link
+      href={`/home/exeat?id=${projectId}`}
+      className="group flex flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500"
+    >
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/[0.12] bg-emerald-500/[0.08] text-emerald-300 transition-colors group-hover:bg-emerald-500/[0.14]">
+        <DoorOpen size={20} />
+      </div>
+      <span className="text-[10px] font-medium text-slate-400 group-hover:text-emerald-300">
+        Exeat
       </span>
     </Link>
 
