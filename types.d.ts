@@ -201,7 +201,11 @@ export type StudentDetailsWithRelations = {
   part_time_jobs: StudentPartTimeJob[];
 };
 
-
+export type LinkUser = {
+  user_id: string;
+  link_user_id: string;
+  created_at: string
+}
 // Project has many students and jobs
 export type ProjectWithRelations = {
   id: string;

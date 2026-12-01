@@ -21,7 +21,7 @@ export default function AuthEntryButton({
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<
-    "checking" | "google" | null
+    "checking" | "google" | "github" | null
   >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -66,7 +66,7 @@ export default function AuthEntryButton({
     } catch (error) {
       console.error("Unable to verify the HouseHub sign-in session.", error);
       setErrorMessage(
-        "We could not verify your sign-in. Continue with Google or try email sign-in."
+        "We could not verify your sign-in. Continue with Google or GitHub, or try email sign-in."
       );
       setIsOpen(true);
     } finally {
@@ -74,25 +74,28 @@ export default function AuthEntryButton({
     }
   }
 
-  async function handleGoogleSignIn() {
-    setPendingAction("google");
+  async function handleOAuthSignIn(provider: "google" | "github") {
+    setPendingAction(provider);
     setErrorMessage(null);
 
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
+        provider,
         options: {
-          redirectTo: new URL("/home/project", window.location.origin).toString(),
+          redirectTo: new URL(
+            "/home/project",
+            window.location.origin
+          ).toString(),
         },
       });
 
       if (error) throw error;
     } catch (error) {
-      console.error("Unable to start Google sign-in.", error);
+      console.error(`Unable to start ${provider} sign-in.`, error);
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Unable to start Google sign-in. Please try again."
+          : `Unable to start ${provider} sign-in. Please try again.`
       );
       setPendingAction(null);
     }
@@ -172,7 +175,7 @@ export default function AuthEntryButton({
 
               <button
                 type="button"
-                onClick={() => void handleGoogleSignIn()}
+                onClick={() => void handleOAuthSignIn("google")}
                 disabled={pendingAction !== null}
                 className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/[0.10] bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
               >
@@ -207,8 +210,30 @@ export default function AuthEntryButton({
                   : "Continue with Google"}
               </button>
 
+              <button
+                type="button"
+                onClick={() => void handleOAuthSignIn("github")}
+                disabled={pendingAction !== null}
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/[0.10] bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/[0.08] disabled:cursor-wait disabled:opacity-60"
+              >
+                {pendingAction === "github" ? (
+                  <LoaderCircle size={17} className="animate-spin" />
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-5 fill-current"
+                  >
+                    <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.75 2.9 3.47 2.07.1-.72.4-1.2.72-1.48-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.24-5.1 5.51.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" />
+                  </svg>
+                )}
+                {pendingAction === "github"
+                  ? "Connecting to GitHub..."
+                  : "Continue with GitHub"}
+              </button>
+
               <p className="mt-3 text-center text-[11px] leading-5 text-slate-500">
-                Google will sign you in or create your account securely.
+                Google or GitHub will sign you in or create your account securely.
               </p>
               <Link
                 href="/home/register"

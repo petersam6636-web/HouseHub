@@ -32,13 +32,32 @@ const projectRelations = `
   part_time_jobs(*)
 `;
 
+async function getProjectOwnerIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("link_user")
+    .select("link_user_id")
+    .eq("user_id", userId);
+
+  if (error) throw error;
+
+  return [
+    ...new Set([
+      userId,
+      ...(data ?? [])
+        .map((link) => link.link_user_id)
+        .filter((linkedUserId) => Boolean(linkedUserId)),
+    ]),
+  ];
+}
+
 export async function fetchProjectsForUser(
   userId: string
 ): Promise<ProjectWithRelations[]> {
+  const projectOwnerIds = await getProjectOwnerIds(userId);
   const { data, error } = await supabase
     .from("projects")
     .select(projectRelations)
-    .eq("user_id", userId)
+    .in("user_id", projectOwnerIds)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -50,10 +69,11 @@ export async function fetchProjectForUser(
   userId: string,
   projectId: string
 ): Promise<ProjectWithRelations | null> {
+  const projectOwnerIds = await getProjectOwnerIds(userId);
   const { data, error } = await supabase
     .from("projects")
     .select(projectRelations)
-    .eq("user_id", userId)
+    .in("user_id", projectOwnerIds)
     .eq("id", projectId)
     .maybeSingle();
 
