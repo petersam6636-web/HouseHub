@@ -70,7 +70,7 @@ type StudentImages = Record<StudentImageField, File | null>;
 type StudentPreviewUrls = Record<StudentImageField, string | null>;
 
 const STUDENT_IMAGE_BUCKETS: Record<StudentImageField, string> = {
-  profile_image: "students",
+  profile_image: "Students",
   nhi_image: "cards",
   birth_cer_image: "cards2",
 };
