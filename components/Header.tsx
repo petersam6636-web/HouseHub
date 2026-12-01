@@ -162,15 +162,8 @@ export default function Header() {
     authResolved && currentLoginUser !== null;
   const showGetStarted =
     authResolved && currentLoginUser === null;
-
-  const initials =
-    currentLoginUser?.name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0])
-      .join("")
-      .toUpperCase() || "U";
+  const showSettingsAccountButton =
+    showAuthenticatedNavigation && currentPath === "/home/settings";
 
   function isActive(path: string) {
     if (path === "/home") {
@@ -397,7 +390,7 @@ export default function Header() {
       </div>
     </header>
 
-    {showAuthenticatedNavigation &&
+    {showSettingsAccountButton &&
       typeof document !== "undefined" &&
       createPortal(
         <>
@@ -406,18 +399,9 @@ export default function Header() {
             onClick={() => setAccountOpen(true)}
             aria-label="Open account menu"
             aria-expanded={accountOpen}
-            className="fixed bottom-5 right-5 z-[1050] flex size-14 items-center justify-center overflow-hidden rounded-2xl border border-blue-300/25 bg-[#101827] text-sm font-bold text-blue-200 shadow-[0_12px_35px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.06] transition hover:-translate-y-0.5 hover:border-blue-300/45 hover:bg-[#152238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:bottom-7 sm:right-7"
+            className="fixed bottom-5 right-5 z-[1050] flex size-14 items-center justify-center rounded-2xl border border-blue-300/30 bg-gradient-to-br from-blue-500 to-blue-700 text-blue-50 shadow-[0_12px_35px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.08] transition hover:-translate-y-0.5 hover:from-blue-400 hover:to-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:bottom-7 sm:right-7"
           >
-            {currentLoginUser?.avatar ? (
-              <img
-                src={currentLoginUser.avatar}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="size-full object-cover"
-              />
-            ) : (
-              initials || <UserRound size={20} />
-            )}
+            <UserRound size={22} strokeWidth={2.2} />
           </button>
 
           {accountOpen && (
@@ -451,18 +435,9 @@ export default function Header() {
                 </div>
 
                 <div className="flex items-center gap-4 p-5">
-                  {currentLoginUser?.avatar ? (
-                    <img
-                      src={currentLoginUser.avatar}
-                      alt={`${currentLoginUser.name} profile`}
-                      referrerPolicy="no-referrer"
-                      className="size-14 shrink-0 rounded-2xl border border-white/[0.08] object-cover"
-                    />
-                  ) : (
-                    <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-blue-400/15 bg-blue-500/[0.09] text-sm font-bold text-blue-200">
-                      {initials}
-                    </div>
-                  )}
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/[0.1] text-blue-200">
+                  <UserRound size={23} strokeWidth={1.8} />
+                </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-white">
                       {currentLoginUser?.name}
@@ -476,7 +451,10 @@ export default function Header() {
                 <div className="space-y-2 border-t border-white/[0.07] p-4">
                   <Link
                     href="/home/settings"
-                    onClick={() => setAccountOpen(false)}
+                    onClick={() => {
+                      setCurrentPath("/home/settings");
+                      setAccountOpen(false);
+                    }}
                     className="flex min-h-11 items-center justify-between rounded-xl border border-blue-400/15 bg-blue-500/[0.07] px-3.5 text-sm font-medium text-blue-100 transition hover:border-blue-400/25 hover:bg-blue-500/[0.12]"
                   >
                     <span className="flex items-center gap-2.5">

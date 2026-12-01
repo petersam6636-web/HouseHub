@@ -5,6 +5,7 @@ export type AccountProfile = {
   name: string;
   email: string;
   avatar: string;
+  provider: string;
 };
 
 export function getAccountProfile(user: User): AccountProfile {
@@ -20,5 +21,9 @@ export function getAccountProfile(user: User): AccountProfile {
       user.user_metadata?.avatar_url ||
       user.user_metadata?.picture ||
       "",
+    provider:
+      typeof user.app_metadata?.provider === "string"
+        ? user.app_metadata.provider
+        : "HouseHub",
   };
 }
