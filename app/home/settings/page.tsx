@@ -191,6 +191,29 @@ export default function SettingsPage() {
                 </div>
               )}
 
+              {linksHref && (
+                <Link
+                  href="/home/linkUser"
+                  className="group flex items-center gap-4 rounded-[26px] border border-blue-400/[0.14] bg-gradient-to-r from-blue-500/[0.075] to-[#0B1424] p-5 shadow-[0_18px_55px_rgba(0,0,0,0.16)] transition duration-200 hover:border-blue-400/30 hover:from-blue-500/[0.11] sm:p-6"
+                >
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-blue-400/15 bg-blue-500/[0.09] text-blue-300 transition group-hover:bg-blue-500/[0.15]">
+                    <ShieldCheck size={20} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm font-semibold text-white">
+                      Linked accounts
+                    </h2>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                      Review, block, or remove accounts connected to your projects.
+                    </p>
+                  </div>
+                  <ArrowRight
+                    size={17}
+                    className="shrink-0 text-blue-300 transition group-hover:translate-x-1"
+                  />
+                </Link>
+              )}
+
               <section className="flex flex-col gap-5 rounded-[26px] border border-white/[0.07] bg-[#0B1424] p-5 shadow-[0_18px_55px_rgba(0,0,0,0.14)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div className="flex items-start gap-3">
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-blue-400/10 bg-blue-500/[0.06] text-blue-300">

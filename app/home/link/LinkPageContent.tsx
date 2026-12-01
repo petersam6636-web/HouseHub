@@ -15,8 +15,8 @@ export default function LinkPageContent() {
   return (
     <>
       <Header />
-      <main className="min-h-[calc(100dvh-72px)] bg-[#05070D] px-4 py-8 text-white sm:px-6 sm:py-12">
-        <div className="mx-auto flex min-h-[420px] max-w-4xl items-center justify-center rounded-[28px] border border-white/[0.06] bg-[#0B1424]/60">
+      <main className="flex min-h-[calc(100dvh-72px)] items-center justify-center overflow-hidden bg-[#05070D] px-3 py-4 text-white sm:px-6">
+        <div className="mx-auto flex w-full max-w-md items-center justify-center rounded-[28px] border border-white/[0.06] bg-[#0B1424]/60 p-2 sm:p-4">
           <HouseHubLinkQR userId={userId} />
         </div>
       </main>

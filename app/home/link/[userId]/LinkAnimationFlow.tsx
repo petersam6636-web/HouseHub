@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, Link2, LoaderCircle } from "lucide-react";
 import { getErrorMessage } from "@/lib/errorMessage";
+import { verifyAuthorizationPassword } from "@/lib/authorizationPassword";
 import { supabase } from "@/lib/supabase-client";
+import useApp from "@/lib/useApp";
 
 type LinkAnimationFlowProps = {
   userId: string;
 };
 
-type LinkStatus = "checking" | "linking" | "complete" | "error";
+type LinkStatus =
+  | "checking"
+  | "authorizing"
+  | "linking"
+  | "complete"
+  | "error";
 
 const animationDuration = 5000;
 const uuidPattern =
@@ -19,26 +26,36 @@ const uuidPattern =
 async function hasLink(userId: string, linkUserId: string) {
   const { data, error } = await supabase
     .from("link_user")
-    .select("user_id")
+    .select("block")
     .eq("user_id", userId)
     .eq("link_user_id", linkUserId)
     .maybeSingle();
 
   if (error) throw error;
 
-  return data !== null;
+  return data?.block ? "blocked" : data ? "active" : "missing";
 }
 
 async function saveLink(userId: string, linkUserId: string) {
-  if (await hasLink(userId, linkUserId)) return;
+  const existingLink = await hasLink(userId, linkUserId);
+  if (existingLink === "blocked") {
+    throw new Error("This account has blocked access to its projects.");
+  }
+  if (existingLink === "active") return;
 
   const { error } = await supabase
     .from("link_user")
-    .insert({ user_id: userId, link_user_id: linkUserId });
+    .insert({ user_id: userId, link_user_id: linkUserId, block: false });
 
   if (!error) return;
 
-  if (error.code === "23505" && (await hasLink(userId, linkUserId))) return;
+  if (error.code === "23505") {
+    const linkAfterConflict = await hasLink(userId, linkUserId);
+    if (linkAfterConflict === "active") return;
+    if (linkAfterConflict === "blocked") {
+      throw new Error("This account has blocked access to its projects.");
+    }
+  }
 
   throw error;
 }
@@ -47,8 +64,18 @@ export default function LinkAnimationFlow({
   userId,
 }: LinkAnimationFlowProps) {
   const router = useRouter();
+  const { authorizationPasswordReady } = useApp();
   const [status, setStatus] = useState<LinkStatus>("checking");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authorizationError, setAuthorizationError] = useState<string | null>(
+    null
+  );
+  const [authorizationPassword, setAuthorizationPassword] = useState("");
+  const [storedPassword, setStoredPassword] = useState<string | null>(null);
+  const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(
+    null
+  );
+  const [isVerifying, setIsVerifying] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -73,19 +100,25 @@ export default function LinkAnimationFlow({
         return;
       }
 
-      setStatus("linking");
-      const animationDelay = new Promise<void>((resolve) => {
-        window.setTimeout(resolve, animationDuration);
-      });
-      const [linkResult] = await Promise.allSettled([
-        saveLink(data.user.id, userId),
-        animationDelay,
-      ]);
+      if (!authorizationPasswordReady) return;
+
+      const { data: passwordData, error: passwordError } = await supabase
+        .from("password")
+        .select("password")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+
+      if (passwordError) throw passwordError;
+      if (!passwordData?.password) {
+        throw new Error(
+          "Create an authorization password before linking accounts."
+        );
+      }
 
       if (cancelled) return;
-      if (linkResult.status === "rejected") throw linkResult.reason;
-
-      setStatus("complete");
+      setAuthenticatedUserId(data.user.id);
+      setStoredPassword(passwordData.password);
+      setStatus("authorizing");
     }
 
     void linkAccount().catch((error: unknown) => {
@@ -100,7 +133,60 @@ export default function LinkAnimationFlow({
     return () => {
       cancelled = true;
     };
-  }, [attempt, router, userId]);
+  }, [attempt, authorizationPasswordReady, router, userId]);
+
+  async function handleAuthorize(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthorizationError(null);
+
+    if (!storedPassword || !authenticatedUserId) {
+      setAuthorizationError(
+        "Your authorization settings are unavailable. Please try again."
+      );
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const { data: currentSession, error: sessionError } =
+        await supabase.auth.getUser();
+      if (sessionError) throw sessionError;
+      if (currentSession.user?.id !== authenticatedUserId) {
+        throw new Error("Your sign-in session changed. Please start again.");
+      }
+
+      const isAuthorized = await verifyAuthorizationPassword(
+        authorizationPassword,
+        storedPassword
+      );
+      if (!isAuthorized) {
+        setAuthorizationError("That password does not match. Please try again.");
+        return;
+      }
+
+      setStatus("linking");
+      const animationDelay = new Promise<void>((resolve) => {
+        window.setTimeout(resolve, animationDuration);
+      });
+      const [linkResult] = await Promise.allSettled([
+        saveLink(authenticatedUserId, userId),
+        animationDelay,
+      ]);
+
+      if (linkResult.status === "rejected") throw linkResult.reason;
+
+      setAuthorizationPassword("");
+      setStatus("complete");
+    } catch (error) {
+      console.error("Unable to authorize the HouseHub account link.", error);
+      setErrorMessage(
+        getErrorMessage(error, "Please check your connection and try again.")
+      );
+      setStatus("error");
+    } finally {
+      setIsVerifying(false);
+    }
+  }
 
   const isComplete = status === "complete";
   const isError = status === "error";
@@ -177,10 +263,49 @@ export default function LinkAnimationFlow({
             ? "Your account is linked. Your available projects are ready to view."
             : isError
               ? errorMessage
+              : status === "authorizing"
+                ? "Enter your authorization password to approve this account link."
               : status === "checking"
                 ? "Checking your sign-in before securely connecting accounts."
                 : "Saving your secure account link. This usually takes a few seconds."}
         </p>
+
+        {status === "authorizing" && (
+          <form onSubmit={handleAuthorize} className="mt-7 space-y-4">
+            <label className="block text-left text-xs font-medium text-slate-300">
+              Authorization password
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={authorizationPassword}
+                onChange={(event) => setAuthorizationPassword(event.target.value)}
+                required
+                disabled={isVerifying}
+                className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
+                placeholder="Enter your authorization password"
+              />
+            </label>
+            {authorizationError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-rose-300/15 bg-rose-400/[0.07] px-3 py-2.5 text-left text-xs leading-5 text-rose-200"
+              >
+                {authorizationError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={isVerifying || !authorizationPassword}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
+            >
+              {isVerifying && (
+                <LoaderCircle size={16} className="animate-spin" />
+              )}
+              {isVerifying ? "Verifying..." : "Verify and link account"}
+              {!isVerifying && <ArrowRight size={16} />}
+            </button>
+          </form>
+        )}
 
         {status === "linking" && (
           <div
@@ -209,7 +334,10 @@ export default function LinkAnimationFlow({
         ) : isError ? (
           <button
             type="button"
-            onClick={() => setAttempt((current) => current + 1)}
+            onClick={() => {
+              setAuthorizationPassword("");
+              setAttempt((current) => current + 1);
+            }}
             className="mt-8 inline-flex min-h-12 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 text-sm font-semibold text-white transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
           >
             Try again

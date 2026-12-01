@@ -36,7 +36,8 @@ async function getProjectOwnerIds(userId: string): Promise<string[]> {
   const { data, error } = await supabase
     .from("link_user")
     .select("link_user_id")
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .eq("block", false);
 
   if (error) throw error;
 

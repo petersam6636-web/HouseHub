@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { ProjectWithRelations } from "@/types";
 import { appContext } from "./appContext";
+import AuthorizationPasswordGate from "@/components/AuthorizationPasswordGate";
 
 export default function ContextFile({
   children,
@@ -11,6 +12,8 @@ export default function ContextFile({
 }) {
   const [projects, setProjects] = useState<ProjectWithRelations[]>([]);
   const [authenticatedId, setAuthenticatedId] = useState<string | null>(null);
+  const [authorizationPasswordReady, setAuthorizationPasswordReady] =
+    useState(false);
 
   return (
     <appContext.Provider
@@ -19,8 +22,12 @@ export default function ContextFile({
         setProjects,
         authenticatedId,
         setAuthenticatedId,
+        authorizationPasswordReady,
       }}
     >
+      <AuthorizationPasswordGate
+        onReadinessChange={setAuthorizationPasswordReady}
+      />
       {children}
     </appContext.Provider>
   );

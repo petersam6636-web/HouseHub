@@ -204,6 +204,7 @@ export type StudentDetailsWithRelations = {
 export type LinkUser = {
   user_id: string;
   link_user_id: string;
+  block: boolean;
   created_at: string
 }
 // Project has many students and jobs

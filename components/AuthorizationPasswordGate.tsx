@@ -1,0 +1,276 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AlertCircle, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import { getErrorMessage } from "@/lib/errorMessage";
+import { hashAuthorizationPassword } from "@/lib/authorizationPassword";
+import { supabase } from "@/lib/supabase-client";
+
+type AuthorizationPasswordGateProps = {
+  onReadinessChange: (ready: boolean) => void;
+};
+
+type GateState = "signed-out" | "checking" | "setup" | "ready" | "error";
+
+export default function AuthorizationPasswordGate({
+  onReadinessChange,
+}: AuthorizationPasswordGateProps) {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [state, setState] = useState<GateState>("signed-out");
+  const userIdRef = useRef<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const isOpen =
+    state !== "signed-out" && state !== "ready";
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    let mounted = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      const nextUserId = session?.user.id ?? null;
+      if (userIdRef.current === nextUserId) return;
+      userIdRef.current = nextUserId;
+      setUserId(nextUserId);
+      setState(nextUserId ? "checking" : "signed-out");
+      setPassword("");
+      setConfirmation("");
+      setFormError(null);
+      onReadinessChange(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [onReadinessChange]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function checkPassword() {
+      if (!userId) {
+        setState("signed-out");
+        onReadinessChange(false);
+        return;
+      }
+
+      setState("checking");
+      onReadinessChange(false);
+      setFormError(null);
+
+      const { data, error } = await supabase
+        .from("password")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (cancelled) return;
+
+      if (error) {
+        setFormError(
+          getErrorMessage(error, "Unable to check your authorization settings.")
+        );
+        setState("error");
+        return;
+      }
+
+      setState(data ? "ready" : "setup");
+      onReadinessChange(Boolean(data));
+    }
+
+    void checkPassword().catch((error: unknown) => {
+      if (cancelled) return;
+      setFormError(
+        getErrorMessage(error, "Unable to check your authorization settings.")
+      );
+      setState("error");
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [onReadinessChange, retry, userId]);
+
+  async function handleSavePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    if (password.length < 8) {
+      setFormError("Use at least 8 characters for your authorization password.");
+      return;
+    }
+    if (password !== confirmation) {
+      setFormError("The passwords do not match. Please check and try again.");
+      return;
+    }
+    if (!userId) {
+      setFormError("Your sign-in session has expired. Please sign in again.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const passwordHash = await hashAuthorizationPassword(password);
+      const { error } = await supabase
+        .from("password")
+        .insert({ user_id: userId, password: passwordHash });
+
+      if (error) {
+        if (error.code === "23505") {
+          const { data, error: lookupError } = await supabase
+            .from("password")
+            .select("id")
+            .eq("user_id", userId)
+            .maybeSingle();
+
+          if (lookupError) throw lookupError;
+          if (data) {
+            setState("ready");
+            onReadinessChange(true);
+            return;
+          }
+        }
+        throw error;
+      }
+
+      setState("ready");
+      onReadinessChange(true);
+    } catch (error) {
+      setFormError(
+        getErrorMessage(error, "Unable to save your authorization password.")
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[1300] flex items-center justify-center overflow-y-auto bg-[#03060c]/85 px-4 py-6 backdrop-blur-md">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="authorization-password-title"
+        className="w-full max-w-md rounded-[28px] border border-blue-300/[0.14] bg-gradient-to-b from-[#101d32] to-[#080d18] p-6 text-white shadow-[0_30px_120px_rgba(0,0,0,0.65)] sm:p-8"
+      >
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-blue-300/20 bg-blue-500/10 text-blue-200">
+          {state === "checking" || isSaving ? (
+            <LoaderCircle size={23} className="animate-spin" />
+          ) : state === "error" ? (
+            <AlertCircle size={23} className="text-rose-300" />
+          ) : (
+            <KeyRound size={23} />
+          )}
+        </div>
+
+        <p className="mt-5 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-300">
+          Account security
+        </p>
+        <h1
+          id="authorization-password-title"
+          className="mt-2 text-center text-xl font-bold tracking-tight sm:text-2xl"
+        >
+          {state === "checking"
+            ? "Checking your security"
+            : state === "error"
+              ? "Security check unavailable"
+              : "Create your authorization password"}
+        </h1>
+        <p className="mt-3 text-center text-sm leading-6 text-slate-400">
+          {state === "setup"
+            ? "Set a private password to approve account links and protect access to your projects. You will only need to create it once."
+            : state === "error"
+              ? "We need to confirm your security settings before continuing."
+              : "Please wait while we check your account."}
+        </p>
+
+        {state === "setup" && (
+          <form onSubmit={handleSavePassword} className="mt-6 space-y-4">
+            <label className="block text-left text-xs font-medium text-slate-300">
+              Authorization password
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={8}
+                required
+                disabled={isSaving}
+                className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
+                placeholder="At least 8 characters"
+              />
+            </label>
+            <label className="block text-left text-xs font-medium text-slate-300">
+              Confirm authorization password
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                minLength={8}
+                required
+                disabled={isSaving}
+                className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
+                placeholder="Enter it again"
+              />
+            </label>
+
+            {formError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-rose-300/15 bg-rose-400/[0.07] px-3 py-2.5 text-xs leading-5 text-rose-200"
+              >
+                {formError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
+            >
+              <ShieldCheck size={17} />
+              {isSaving ? "Saving securely..." : "Save authorization password"}
+            </button>
+          </form>
+        )}
+
+        {state === "error" && (
+          <div className="mt-6">
+            {formError && (
+              <p
+                role="alert"
+                className="mb-4 rounded-xl border border-rose-300/15 bg-rose-400/[0.07] px-3 py-2.5 text-xs leading-5 text-rose-200"
+              >
+                {formError}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => setRetry((current) => current + 1)}
+              className="min-h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] text-sm font-semibold text-white transition hover:bg-white/[0.08]"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -31,8 +31,8 @@ export default function HouseHubLinkQR({
   }
 
   return (
-    <section className="flex w-full items-center justify-center px-3 py-8">
-      <div className="relative w-full max-w-[320px] overflow-hidden rounded-[28px] border border-blue-400/15 bg-[#080f1c] p-5 shadow-[0_20px_80px_rgba(0,0,0,0.35)]">
+    <section className="flex w-full items-center justify-center px-1 py-2">
+      <div className="relative w-full max-w-[280px] overflow-hidden rounded-[24px] border border-blue-400/15 bg-[#080f1c] p-4 shadow-[0_20px_80px_rgba(0,0,0,0.35)] sm:p-5">
         <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-blue-500/10 blur-3xl" />
 
         <div className="relative flex flex-col items-center text-center">
@@ -51,7 +51,7 @@ export default function HouseHubLinkQR({
           <div className="mt-5 rounded-[22px] bg-white p-3 shadow-[0_0_35px_rgba(59,130,246,0.12)]">
             <QRCodeSVG
               value={linkUrl}
-              size={172}
+              size={160}
               level="H"
               bgColor="#ffffff"
               fgColor="#07111f"
@@ -65,7 +65,7 @@ export default function HouseHubLinkQR({
             <span>Secure account link</span>
           </div>
 
-          <p className="mt-3 break-all rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2 text-[10px] text-slate-500">
+          <p className="mt-3 line-clamp-2 break-all rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2 text-[10px] text-slate-500">
             {linkUrl}
           </p>
         </div>
