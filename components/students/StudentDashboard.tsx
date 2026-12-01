@@ -51,7 +51,9 @@ function StudentDashboardContent() {
   const studentId = searchParams.get("id");
   const projectId = searchParams.get("projectId");
   const studentsHref = projectId
-    ? `/home/students?id=${encodeURIComponent(projectId)}`
+    ? `/home/${encodeURIComponent(projectId)}/students?id=${encodeURIComponent(
+        projectId
+      )}`
     : "/home/students";
 
   const { projects } = useApp();

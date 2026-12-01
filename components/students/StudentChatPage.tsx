@@ -14,7 +14,6 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   FileText,
-  MoreVertical,
   RefreshCw,
   Send,
   Trash2,
@@ -29,9 +28,7 @@ import { fetchProjectForUser } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import type { ProjectWithRelations, StudentMessage } from "@/types";
 
-type DeleteTarget =
-  | { type: "all" }
-  | { type: "single"; message: StudentMessage };
+type DeleteTarget = { type: "single"; message: StudentMessage };
 
 function getUserDisplayName(user: {
   email?: string;
@@ -93,7 +90,6 @@ function StudentChatContent() {
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [isDeleteMenuOpen, setIsDeleteMenuOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const notesEndRef = useRef<HTMLDivElement>(null);
 
@@ -356,9 +352,7 @@ function StudentChatContent() {
         .delete()
         .eq("student_id", student.id);
 
-      if (deleteTarget.type === "single") {
-        deleteRequest = deleteRequest.eq("id", deleteTarget.message.id);
-      }
+      deleteRequest = deleteRequest.eq("id", deleteTarget.message.id);
 
       const { error } = await deleteRequest;
       if (error) throw error;
@@ -373,13 +367,9 @@ function StudentChatContent() {
                   currentStudent.id === student.id
                     ? {
                         ...currentStudent,
-                        messages:
-                          target.type === "all"
-                            ? []
-                            : currentStudent.messages.filter(
-                                (message) =>
-                                  message.id !== target.message.id
-                              ),
+                        messages: currentStudent.messages.filter(
+                          (message) => message.id !== target.message.id
+                        ),
                       }
                     : currentStudent
                 ),
@@ -462,10 +452,10 @@ function StudentChatContent() {
           Back to student dashboard
         </Link>
 
-        <section className="relative overflow-hidden rounded-[26px] border border-white/[0.08] bg-[#0b1424]">
+        <section className="relative min-h-[160px] overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0b1424] sm:min-h-[180px]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(37,99,235,0.17),transparent_58%)]" />
-          <div className="relative flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-blue-400/20 bg-blue-500/10 text-lg font-bold text-blue-300 sm:size-16">
+          <div className="relative flex min-h-[160px] items-center gap-4 p-4 sm:min-h-[180px] sm:gap-5 sm:p-6 lg:p-8">
+            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-blue-400/20 bg-blue-500/10 text-2xl font-bold text-blue-300 sm:size-24">
               {student.profile_image ? (
                 <img
                   src={student.profile_image}
@@ -477,47 +467,18 @@ function StudentChatContent() {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-300">
-                Student notes
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-300">
+                Student chat
               </p>
-              <h1 className="mt-1 truncate text-base font-semibold text-white sm:text-lg">
+              <h1 className="break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 {student.full_name}
               </h1>
-              <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
                 <span className="size-1.5 rounded-full bg-emerald-400" />
-                Housemaster updates
+                Housemaster updates · {messages.length}{" "}
+                {messages.length === 1 ? "note" : "notes"}
               </p>
             </div>
-            {canManageNotes && (
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label="Note actions"
-                  aria-expanded={isDeleteMenuOpen}
-                  disabled={messages.length === 0}
-                  onClick={() => setIsDeleteMenuOpen((open) => !open)}
-                  className="flex size-10 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition hover:bg-white/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <MoreVertical size={18} />
-                </button>
-                {isDeleteMenuOpen && messages.length > 0 && (
-                  <div className="absolute right-0 top-12 z-30 w-44 rounded-xl border border-white/[0.09] bg-[#0b1729] p-1.5 shadow-[0_16px_50px_rgba(0,0,0,0.5)]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleteTarget({ type: "all" });
-                        setIsDeleteMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-300 transition hover:bg-rose-500/[0.10]"
-                    >
-                      <Trash2 size={14} />
-                      Delete all notes
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </section>
 
@@ -757,14 +718,10 @@ function StudentChatContent() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 id="delete-note-title" className="text-sm font-semibold">
-                    {deleteTarget.type === "all"
-                      ? "Delete all notes?"
-                      : "Delete this note?"}
+                    Delete this note?
                   </h2>
                   <p className="mt-2 text-xs leading-5 text-slate-400">
-                    {deleteTarget.type === "all"
-                      ? `This permanently removes all ${messages.length} notes for this student.`
-                      : "This permanently removes this note for the student."}
+                    This permanently removes this note for the student.
                   </p>
                 </div>
                 <button

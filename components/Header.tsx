@@ -255,7 +255,7 @@ export default function Header() {
       <header className="sticky top-0 z-50 h-[72px] w-full border-b border-white/[0.06] bg-[#05070D]/95 shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl">
         <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4 lg:px-8">
           <Link
-            href="/home"
+            href="/home#home"
             className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5"
           >
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-blue-400/20 bg-[#05070D] shadow-[0_4px_16px_rgba(37,99,235,0.3)] sm:size-10 sm:rounded-xl">
@@ -394,7 +394,7 @@ export default function Header() {
                     {getInitials(currentUser.name)}
                   </span>
                 )}
-                <span className="hidden max-w-40 flex-col sm:flex">
+                <span className="hidden max-w-40 flex-col md:flex">
                   <span className="truncate text-xs font-semibold text-slate-100">
                     {currentUser.name}
                   </span>
@@ -404,7 +404,7 @@ export default function Header() {
                 </span>
                 <ChevronDown
                   size={14}
-                  className={`hidden text-slate-500 transition-transform sm:block ${
+                  className={`hidden text-slate-500 transition-transform md:block ${
                     isAccountOpen ? "rotate-180" : ""
                   }`}
                 />

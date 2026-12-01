@@ -410,9 +410,12 @@ export default function CreateProject() {
       <div className="mx-auto w-full max-w-[1200px]">
         <Link
           href="/home/project"
-          className="mb-4 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-white"
+          className="group mb-4 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
         >
-          <ArrowLeft size={15} />
+          <ArrowLeft
+            size={15}
+            className="transition group-hover:-translate-x-0.5"
+          />
           All projects
         </Link>
 

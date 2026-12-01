@@ -33,7 +33,7 @@ export default function StudentNavigation({
   const navigationItems = [
     {
       label: "Transactions",
-      href: `/home/transactions?studentId=${studentId}&projectId=${projectId}#transaction-actions`,
+      href: `/home/transactions?studentId=${studentId}&projectId=${projectId}`,
       icon: Receipt,
     },
     {
