@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import type { ProjectWithRelations } from "@/types";
 import { appContext } from "./appContext";
 import AuthorizationPasswordGate from "@/components/AuthorizationPasswordGate";
@@ -25,9 +25,11 @@ export default function ContextFile({
         authorizationPasswordReady,
       }}
     >
-      <AuthorizationPasswordGate
-        onReadinessChange={setAuthorizationPasswordReady}
-      />
+      <Suspense fallback={null}>
+        <AuthorizationPasswordGate
+          onReadinessChange={setAuthorizationPasswordReady}
+        />
+      </Suspense>
       {children}
     </appContext.Provider>
   );
