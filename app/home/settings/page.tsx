@@ -88,9 +88,9 @@ export default function SettingsPage() {
 
     const previousOverflow = document.body.style.overflow;
     const rootElement = document.documentElement;
-    const previousRootOverflowX = rootElement.style.overflowX;
+    const previousRootOverflow = rootElement.style.overflow;
     document.body.style.overflow = "hidden";
-    if (isShareResultsOpen) rootElement.style.overflowX = "hidden";
+    rootElement.style.overflow = "hidden";
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -102,7 +102,7 @@ export default function SettingsPage() {
     document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
-      rootElement.style.overflowX = previousRootOverflowX;
+      rootElement.style.overflow = previousRootOverflow;
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [isProfileOpen, isShareResultsOpen]);
@@ -387,7 +387,7 @@ export default function SettingsPage() {
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="premium-scrollbar fixed inset-0 z-[1150] overflow-x-hidden overflow-y-auto bg-[#05070D] text-white"
+            className="share-results-overlay fixed inset-0 z-[1150] h-dvh w-full overflow-x-hidden overflow-y-auto overscroll-contain bg-[#05070D] text-white"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 closeShareResults();
