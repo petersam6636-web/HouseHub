@@ -20,7 +20,7 @@ export default function AboutDeveloperCard() {
       />
 
       {/* Main card */}
-      <article       className="relative overflow-visible rounded-[30px] border border-blue-400/20 bg-gradient-to-b from-[#111F33] via-[#0B1626] to-[#080F1C] px-5 pb-5 pt-[64px] shadow-[0_25px_80px_rgba(0,0,0,0.45)] sm:px-6">
+      <article className="relative overflow-visible rounded-[30px] border border-blue-400/20 bg-gradient-to-b from-[#111F33] via-[#0B1626] to-[#080F1C] px-5 pb-5 pt-[64px] shadow-[0_25px_80px_rgba(0,0,0,0.45)] sm:px-6">
 
         {/* Top border accent */}
         <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/70 to-transparent" />
@@ -36,7 +36,7 @@ export default function AboutDeveloperCard() {
                 alt="DevCraft Logo"
                 fill
                 priority
-                sizes="112px"
+                sizes="96px"
                 className="object-contain p-2"
               />
             </div>
