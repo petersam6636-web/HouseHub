@@ -58,18 +58,23 @@ export default function TransferProjectOwnership({
 
       if (error) throw error;
 
-      const accounts = [
-        ...new Set(
-          (data ?? [])
-            .map((link) => link.user_id)
-            .filter((userId) => userId && userId !== ownerId)
-        ),
-      ];
-      setEligibleAccounts(accounts);
+      const accounts: string[] = [];
+      for (const link of data ?? []) {
+        const linkedUserId = link.user_id;
+        if (
+          typeof linkedUserId === "string" &&
+          linkedUserId !== ownerId
+        ) {
+          accounts.push(linkedUserId);
+        }
+      }
+
+      const uniqueAccounts = [...new Set(accounts)];
+      setEligibleAccounts(uniqueAccounts);
       setTargetUserId(
-        accounts.includes(authenticatedId)
+        uniqueAccounts.includes(authenticatedId)
           ? authenticatedId
-          : accounts[0] ?? ""
+          : uniqueAccounts[0] ?? ""
       );
     } catch (error) {
       console.error("Unable to load project ownership transfer options.", error);
