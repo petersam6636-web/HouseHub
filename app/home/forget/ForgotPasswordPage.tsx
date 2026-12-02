@@ -55,7 +55,7 @@ export default function ForgotPasswordPage({
 
       if (hasRecoveryMarker) {
         router.replace(
-          `/home/forget/reset${window.location.search}${window.location.hash}`
+          `/home/resetpassword${window.location.search}${window.location.hash}`
         );
       }
 
@@ -147,7 +147,7 @@ export default function ForgotPasswordPage({
         const { error } = await supabase.auth.resetPasswordForEmail(
           email.trim(),
           {
-            redirectTo: `${window.location.origin}/home/forget/reset`,
+            redirectTo: `${window.location.origin}/home/resetpassword`,
           }
         );
 
