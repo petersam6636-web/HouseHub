@@ -448,7 +448,7 @@ export default function CreateProject() {
             {/* Form card */}
             <div className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#070D16]/65">
               <form onSubmit={handleSubmit}>
-                <div className="min-h-[450px] px-4 py-5 sm:px-5 sm:py-6">
+                <div className="min-h-[440px] px-4 py-5 sm:px-5 sm:py-6">
                   {step === 0 ? (
                     <div
                       key={step}

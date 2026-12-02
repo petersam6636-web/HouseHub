@@ -220,7 +220,6 @@ export default function JobsDashboard({
           <JobsHeroSection project={project} />
 
           <JobNavigations
-            activeTab={activeTab}
             activeFilter={activeFilter}
             onFilterChange={handleFilterChange}
             onSchedule={openScheduleModal}

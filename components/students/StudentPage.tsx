@@ -661,12 +661,6 @@ function StudentCard({
           />
 
           <StudentInfo
-            icon={<UserRound size={13} />}
-            label="Gender"
-            value={student.gender || "Not provided"}
-          />
-
-          <StudentInfo
             icon={<Phone size={13} />}
             label="Other number"
             value={otherNumber || "Not provided"}

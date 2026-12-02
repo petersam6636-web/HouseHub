@@ -22,7 +22,6 @@ export type JobContentFilter =
   | "students";
 
 type JobNavigationsProps = {
-  activeTab: JobNavigationTab | null;
   activeFilter: JobContentFilter;
   onFilterChange: (filter: JobContentFilter) => void;
   onSchedule: () => void;
@@ -82,7 +81,6 @@ const accentClasses = {
 } as const;
 
 export default function JobNavigations({
-  activeTab,
   activeFilter,
   onFilterChange,
   onSchedule,
@@ -96,7 +94,6 @@ export default function JobNavigations({
       >
         {navigationItems.map((item) => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
 
           return (
             <button
@@ -107,10 +104,7 @@ export default function JobNavigations({
                   ? onSchedule()
                   : onCreate(item.id)
               }
-              aria-pressed={active}
-              className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-0 ${
-                active ? "text-blue-300" : "text-slate-400"
-              }`}
+              className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center text-slate-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/50"
             >
               <span
                 className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]}`}
@@ -119,11 +113,7 @@ export default function JobNavigations({
               </span>
 
               <span
-                className={`text-[10px] font-medium ${
-                  active
-                    ? "text-blue-300"
-                    : `text-slate-400 ${item.inactiveLabelClass}`
-                }`}
+                className={`text-[10px] font-medium ${item.inactiveLabelClass}`}
               >
                 {item.label}
               </span>
