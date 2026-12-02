@@ -284,7 +284,7 @@ export default function SettingsPage() {
                   role="dialog"
                   aria-modal="true"
                   aria-label="About the developer"
-                  className="developer-card-scrollbar relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto text-white"
+                  className="premium-scrollbar relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto text-white"
                 >
                   <button
                     type="button"

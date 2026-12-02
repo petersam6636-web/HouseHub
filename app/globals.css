@@ -101,6 +101,40 @@ body {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 72px;
+  scrollbar-color: rgb(96 165 250 / 40%) #080f1b;
+  scrollbar-width: thin;
+}
+
+* {
+  scrollbar-color: rgb(96 165 250 / 40%) #080f1b;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #080f1b;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgb(96 165 250 / 48%),
+    rgb(59 130 246 / 30%)
+  );
+  border: 2px solid #080f1b;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgb(96 165 250 / 75%),
+    rgb(59 130 246 / 55%)
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,27 +189,27 @@ a {
   display: none;
 }
 
-.developer-card-scrollbar {
+.premium-scrollbar {
   scrollbar-color: rgb(96 165 250 / 40%) rgb(255 255 255 / 4%);
   scrollbar-width: thin;
 }
 
-.developer-card-scrollbar::-webkit-scrollbar {
+.premium-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
 
-.developer-card-scrollbar::-webkit-scrollbar-track {
+.premium-scrollbar::-webkit-scrollbar-track {
   background: rgb(255 255 255 / 4%);
   border-radius: 9999px;
 }
 
-.developer-card-scrollbar::-webkit-scrollbar-thumb {
+.premium-scrollbar::-webkit-scrollbar-thumb {
   background: rgb(96 165 250 / 40%);
   border: 1px solid rgb(11 20 36 / 85%);
   border-radius: 9999px;
 }
 
-.developer-card-scrollbar::-webkit-scrollbar-thumb:hover {
+.premium-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgb(96 165 250 / 65%);
 }
 

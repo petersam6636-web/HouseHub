@@ -573,7 +573,7 @@ export default function Header() {
                 </div>
               ) : filteredProjects.length > 0 ? (
                 <div
-                  className={`mt-4 min-h-0 flex-1 overflow-y-auto pr-1 ${
+                  className={`premium-scrollbar mt-4 min-h-0 flex-1 overflow-y-auto pr-1 ${
                     isProjectPickerExpanded
                       ? "grid grid-cols-1 content-start gap-3 sm:grid-cols-2 lg:grid-cols-3"
                       : "space-y-2"
