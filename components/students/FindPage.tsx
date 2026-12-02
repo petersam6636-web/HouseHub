@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   Search,
   ShieldCheck,
+  X,
 } from "lucide-react";
 
 import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
@@ -38,7 +39,9 @@ export default function FindPage() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [foundStudent, setFoundStudent] = useState<FoundStudent | null>(null);
+  const [foundStudents, setFoundStudents] = useState<FoundStudent[]>([]);
+  const [isResultsOpen, setIsResultsOpen] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -83,7 +86,8 @@ export default function FindPage() {
   async function handleFindStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
-    setFoundStudent(null);
+    setFoundStudents([]);
+    setIsResultsOpen(false);
 
     if (!projectId || !uuidPattern.test(projectId)) {
       setErrorMessage("This project link is invalid or unavailable.");
@@ -116,8 +120,7 @@ export default function FindPage() {
         .eq("project_id", projectId)
         .eq("full_name", fullName.trim())
         .eq("emergency_number", emergencyNumber.trim())
-        .eq("password", password)
-        .limit(2);
+        .eq("password", password);
 
       if (error) throw error;
 
@@ -128,14 +131,8 @@ export default function FindPage() {
         return;
       }
 
-      if (data.length > 1) {
-        setErrorMessage(
-          "More than one student matches those details. Please contact the housemaster."
-        );
-        return;
-      }
-
-      setFoundStudent(data[0] as FoundStudent);
+      setFoundStudents(data);
+      setIsResultsOpen(true);
       setPassword("");
       setIsPasswordVisible(false);
     } catch (error) {
@@ -148,8 +145,8 @@ export default function FindPage() {
     }
   }
 
-  async function openStudentResults() {
-    if (!projectId || !foundStudent) return;
+  async function openStudentResults(student: FoundStudent) {
+    if (!projectId) return;
 
     try {
       const { data, error } = await supabase.auth.getUser();
@@ -164,17 +161,18 @@ export default function FindPage() {
       const access = {
         userId: data.user.id,
         projectId,
-        studentId: foundStudent.id,
+        studentId: student.id,
         createdAt: Date.now(),
       };
       sessionStorage.setItem(
-        `househub:shared-student:${projectId}:${foundStudent.id}`,
+        `househub:shared-student:${projectId}:${student.id}`,
         JSON.stringify(access)
       );
+      setIsResultsOpen(false);
       router.push(
         `/home/shared-student?projectId=${encodeURIComponent(
           projectId
-        )}&studentId=${encodeURIComponent(foundStudent.id)}`
+        )}&studentId=${encodeURIComponent(student.id)}`
       );
     } catch (error) {
       console.error("Unable to open the student results page.", error);
@@ -186,7 +184,7 @@ export default function FindPage() {
 
   if (isCheckingAuth) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#05070D] px-4 text-sm text-slate-400">
+      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] px-4 text-sm text-slate-400">
         <LoaderCircle size={18} className="mr-2 animate-spin text-blue-300" />
         Checking your sign-in...
       </main>
@@ -195,7 +193,7 @@ export default function FindPage() {
 
   if (!isAuthenticated) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#05070D] px-4 text-white">
+      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] px-4 text-white">
         <section className="w-full max-w-md rounded-[28px] border border-white/[0.08] bg-[#0B1424] p-6 text-center">
           <ShieldCheck className="mx-auto text-blue-300" size={24} />
           <h1 className="mt-4 text-lg font-semibold">Sign-in required</h1>
@@ -214,7 +212,7 @@ export default function FindPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#05070D] px-4 py-4 text-white">
+    <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] px-4 py-4 text-white">
       <div className="mx-auto w-full max-w-6xl">
         <section className="mx-auto w-full max-w-md rounded-[26px] border border-blue-400/[0.12] bg-gradient-to-br from-[#11203A] via-[#0B1424] to-[#080D18] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.28)] sm:p-6">
           <Link
@@ -255,7 +253,7 @@ export default function FindPage() {
                 required
                 disabled={isSearching}
                 placeholder="Enter your registered name"
-                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080F1B] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
               />
             </div>
 
@@ -275,7 +273,7 @@ export default function FindPage() {
                 required
                 disabled={isSearching}
                 placeholder="Enter your registered emergency number"
-                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080F1B] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
               />
             </div>
 
@@ -296,7 +294,7 @@ export default function FindPage() {
                   required
                   disabled={isSearching}
                   placeholder="Enter your student password"
-                  className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
+                  className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080F1B] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
                 />
                 <PasswordVisibilityToggle
                   visible={isPasswordVisible}
@@ -332,36 +330,110 @@ export default function FindPage() {
             </button>
           </form>
 
-          {foundStudent && (
-            <button
-              type="button"
-              onClick={() => void openStudentResults()}
-              className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-blue-400/20 bg-blue-500/[0.07] p-3 text-left transition hover:border-blue-300/35 hover:bg-blue-500/[0.11]"
-            >
-              {foundStudent.profile_image ? (
-                <img
-                  src={foundStudent.profile_image}
-                  alt=""
-                  className="size-11 shrink-0 rounded-xl border border-white/10 object-cover"
-                />
-              ) : (
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-blue-300/15 bg-blue-500/10 text-blue-200">
-                  <GraduationCap size={19} />
-                </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-white">
-                  {foundStudent.full_name}
-                </span>
-                <span className="mt-1 block text-xs text-slate-400">
-                  {foundStudent.index_number || "Student record found"}
-                </span>
-              </span>
-              <ArrowRight size={17} className="shrink-0 text-blue-300" />
-            </button>
-          )}
         </section>
       </div>
+      {isResultsOpen && foundStudents.length > 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="student-match-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setIsResultsOpen(false)}
+        >
+          <section
+            className="relative max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-blue-400/15 bg-[#0B1424] p-5 text-white shadow-2xl shadow-black/50 sm:p-6"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setIsResultsOpen(false)}
+              aria-label="Close student matches"
+              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+            >
+              <X size={17} />
+            </button>
+            <div className="pr-10">
+              <h2 id="student-match-title" className="text-lg font-semibold">
+                {foundStudents.length === 1
+                  ? "Student record found"
+                  : `${foundStudents.length} matching student records`}
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-slate-400">
+                {foundStudents.length > 1
+                  ? "Check each profile photo and select the student whose record you need."
+                  : "Confirm this is your record to continue."}
+              </p>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {foundStudents.map((student) => (
+                <article
+                  key={student.id}
+                  className="flex items-center gap-3 rounded-2xl border border-blue-400/15 bg-white/[0.025] p-3"
+                >
+                  {student.profile_image ? (
+                    <button
+                      type="button"
+                      onClick={() => setImagePreview(student.profile_image)}
+                      aria-label={`View ${student.full_name}'s photo larger`}
+                      className="size-14 shrink-0 overflow-hidden rounded-xl border border-white/10"
+                    >
+                      <img
+                        src={student.profile_image}
+                        alt={`${student.full_name} profile`}
+                        className="size-full object-cover"
+                      />
+                    </button>
+                  ) : (
+                    <span className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-blue-300/15 bg-blue-500/10 text-blue-200">
+                      <GraduationCap size={22} />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {student.full_name}
+                    </p>
+                    <p className="mt-1 truncate text-xs text-slate-400">
+                      {student.index_number || "Index number not provided"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void openStudentResults(student)}
+                    aria-label={`Open ${student.full_name}'s record`}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-semibold text-white transition hover:bg-blue-500"
+                  >
+                    Open <ArrowRight size={14} />
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+      {imagePreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Student profile photo preview"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setImagePreview(null)}
+        >
+          <button
+            type="button"
+            aria-label="Close enlarged photo"
+            onClick={() => setImagePreview(null)}
+            className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1424] text-xl text-white"
+          >
+            <X size={19} />
+          </button>
+          <img
+            src={imagePreview}
+            alt="Enlarged student profile"
+            className="max-h-[85dvh] max-w-[90vw] rounded-2xl object-contain"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      )}
     </main>
   );
 }

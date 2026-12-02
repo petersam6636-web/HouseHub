@@ -12,14 +12,19 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   CreditCard,
+  DoorOpen,
   GraduationCap,
   LoaderCircle,
   MapPin,
   MessageCircle,
+  MoreHorizontal,
   Package,
   Wallet,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/errorMessage";
@@ -86,13 +91,13 @@ type ResultsTab =
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const tabItems: { id: ResultsTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "transactions", label: "Transactions" },
-  { id: "jobs", label: "Jobs" },
-  { id: "exeats", label: "Exeats" },
-  { id: "products", label: "Products" },
-  { id: "messages", label: "Messages" },
+const tabItems: { id: ResultsTab; label: string; icon: LucideIcon }[] = [
+  { id: "overview", label: "Overview", icon: Activity },
+  { id: "transactions", label: "Transactions", icon: CreditCard },
+  { id: "jobs", label: "Jobs", icon: BriefcaseBusiness },
+  { id: "exeats", label: "Exeats", icon: DoorOpen },
+  { id: "products", label: "Products", icon: Package },
+  { id: "messages", label: "Messages", icon: MessageCircle },
 ];
 
 function formatCurrency(value: number | null | undefined) {
@@ -464,6 +469,8 @@ export default function SharedStudentResults() {
   const [student, setStudent] = useState<SharedStudent | null>(null);
   const [exeats, setExeats] = useState<Exeat[]>([]);
   const [activeTab, setActiveTab] = useState<ResultsTab>("overview");
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -639,7 +646,7 @@ export default function SharedStudentResults() {
 
   if (isLoading) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#05070D] text-sm text-slate-400">
+      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] text-sm text-slate-400">
         <LoaderCircle size={18} className="mr-2 animate-spin text-blue-300" />
         Loading your results...
       </main>
@@ -648,7 +655,7 @@ export default function SharedStudentResults() {
 
   if (loadError || !project || !student) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#05070D] px-4 py-10 text-white">
+      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] px-4 py-10 text-white">
         <section className="w-full max-w-md rounded-[28px] border border-white/[0.08] bg-[#0B1424] p-6 text-center">
           <Activity className="mx-auto text-blue-300" size={24} />
           <h1 className="mt-4 text-lg font-semibold">Results unavailable</h1>
@@ -678,7 +685,7 @@ export default function SharedStudentResults() {
     student.messages.length;
 
   return (
-    <main className="min-h-dvh bg-[#05070D] px-4 py-6 text-white sm:px-6 sm:py-9">
+    <main className="min-h-dvh bg-[#0b1220] px-4 py-6 text-white sm:px-6 sm:py-9">
       <div className="mx-auto w-full max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -699,11 +706,18 @@ export default function SharedStudentResults() {
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[24px] border border-blue-300/15 bg-blue-500/[0.08] text-xl font-bold text-blue-200">
               {student.profile_image ? (
-                <img
-                  src={student.profile_image}
-                  alt=""
-                  className="size-full object-cover"
-                />
+                <button
+                  type="button"
+                  onClick={() => setImagePreview(student.profile_image)}
+                  aria-label={`View ${student.full_name}'s profile photo larger`}
+                  className="size-full"
+                >
+                  <img
+                    src={student.profile_image}
+                    alt={`${student.full_name} profile`}
+                    className="size-full object-cover"
+                  />
+                </button>
               ) : (
                 getInitials(student.full_name)
               )}
@@ -752,24 +766,97 @@ export default function SharedStudentResults() {
         <div
           role="tablist"
           aria-label="Student results sections"
-          className="premium-scrollbar flex gap-2 overflow-x-auto rounded-2xl border border-white/[0.06] bg-[#0B1424] p-2"
+          className="relative rounded-2xl border border-white/[0.06] bg-[#0B1424] p-2"
         >
-          {tabItems.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-10 shrink-0 rounded-xl px-3.5 text-xs font-medium transition ${
-                activeTab === tab.id
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-950/30"
-                  : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+            {tabItems.map((tab, index) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`group flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-2.5 text-center transition ${
+                    index > 1 ? "hidden sm:flex" : "flex"
+                  } ${
+                    activeTab === tab.id
+                      ? "text-blue-200"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <span
+                    className={`flex size-10 items-center justify-center rounded-xl border transition ${
+                      activeTab === tab.id
+                        ? "border-blue-300/25 bg-blue-500/15 text-blue-200"
+                        : "border-white/[0.06] bg-white/[0.025] text-slate-400 group-hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    <Icon size={18} />
+                  </span>
+                  <span className="text-[9px] font-medium sm:text-[10px]">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+            <div className="relative col-start-3 sm:hidden">
+              <button
+                type="button"
+                aria-expanded={isMoreOpen}
+                aria-haspopup="menu"
+                onClick={() => setIsMoreOpen((open) => !open)}
+                className={`group flex w-full flex-col items-center gap-1.5 rounded-xl py-2.5 text-center ${
+                  isMoreOpen || tabItems.slice(2).some((tab) => activeTab === tab.id)
+                    ? "text-blue-200"
+                    : "text-slate-400"
+                }`}
+              >
+                <span className="flex size-10 items-center justify-center rounded-xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-300">
+                  <MoreHorizontal size={19} />
+                </span>
+                <span className="inline-flex items-center gap-0.5 text-[9px] font-medium">
+                  More
+                  <ChevronDown
+                    size={11}
+                    className={`transition-transform ${isMoreOpen ? "rotate-180" : ""}`}
+                  />
+                </span>
+              </button>
+              <div
+                role="menu"
+                className={`absolute right-0 top-full z-50 mt-2 w-52 rounded-2xl border border-slate-700/80 bg-[#0b1220] p-2 shadow-2xl shadow-black/40 transition ${
+                  isMoreOpen
+                    ? "visible translate-y-0 opacity-100"
+                    : "invisible -translate-y-1 opacity-0"
+                }`}
+              >
+                {tabItems.slice(2).map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setIsMoreOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${
+                        activeTab === tab.id
+                          ? "bg-blue-500/10 text-blue-200"
+                          : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                      }`}
+                    >
+                      <Icon className="size-4 text-blue-300" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
 
         {activeTab === "overview" && (
@@ -887,6 +974,30 @@ export default function SharedStudentResults() {
           HouseHub · Read-only student results
         </footer>
       </div>
+      {imagePreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Student profile photo preview"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setImagePreview(null)}
+        >
+          <button
+            type="button"
+            aria-label="Close enlarged photo"
+            onClick={() => setImagePreview(null)}
+            className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1424] text-white"
+          >
+            <X size={19} />
+          </button>
+          <img
+            src={imagePreview}
+            alt="Enlarged student profile"
+            className="max-h-[85dvh] max-w-[90vw] rounded-2xl object-contain"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      )}
     </main>
   );
 }

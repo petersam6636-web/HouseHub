@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -483,9 +484,16 @@ function StudentCard({
 
   const studentName = student.full_name || "Unnamed student";
   const studentLocation = student.location || "Location not provided";
-  const emergencyContact = student.mother_contact || "";
+  const emergencyContact = student.emergency_number || "";
+  const otherNumber =
+    emergencyContact === student.mother_contact
+      ? student.father_contact
+      : emergencyContact === student.father_contact
+        ? student.mother_contact
+        : student.mother_contact || student.father_contact;
 
   const emergencyPhone = emergencyContact.replace(/[^\d+]/g, "");
+  const [isImageOpen, setIsImageOpen] = useState(false);
 
   const viewHref = `/home/students/view?id=${student.id}&projectId=${projectId}`;
 
@@ -537,7 +545,13 @@ function StudentCard({
         <div className="absolute h-[154px] w-[154px] rounded-full border-[3px] border-blue-300/20 sm:h-[170px] sm:w-[170px] lg:h-[190px] lg:w-[190px]" />
 
         {/* Student portrait */}
-        <div className="relative h-[142px] w-[142px] overflow-hidden rounded-full border-[5px] border-[#071426] bg-[#102440] shadow-[0_12px_35px_rgba(0,0,0,0.35)] sm:h-[158px] sm:w-[158px] lg:h-[178px] lg:w-[178px]">
+        <button
+          type="button"
+          disabled={!image}
+          onClick={() => setIsImageOpen(true)}
+          aria-label={image ? `View ${studentName}'s profile photo` : undefined}
+          className="relative h-[142px] w-[142px] overflow-hidden rounded-full border-[5px] border-[#071426] bg-[#102440] text-left shadow-[0_12px_35px_rgba(0,0,0,0.35)] disabled:cursor-default sm:h-[158px] sm:w-[158px] lg:h-[178px] lg:w-[178px]"
+        >
           {image ? (
             <Image
               src={image}
@@ -552,7 +566,7 @@ function StudentCard({
               {initials || <UserRound size={38} />}
             </div>
           )}
-        </div>
+        </button>
 
         {/* Index badge */}
         {student.index_number && (
@@ -611,7 +625,7 @@ function StudentCard({
             <ShieldAlert size={14} className="shrink-0 text-blue-300" />
 
             <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-blue-200">
-              Emergency contact
+              Emergency number
             </p>
           </div>
 
@@ -651,6 +665,13 @@ function StudentCard({
             label="Gender"
             value={student.gender || "Not provided"}
           />
+
+          <StudentInfo
+            icon={<Phone size={13} />}
+            label="Other number"
+            value={otherNumber || "Not provided"}
+            className="min-[500px]:col-start-2"
+          />
         </div>
 
         {/* View profile */}
@@ -666,6 +687,41 @@ function StudentCard({
           />
         </Link>
       </div>
+
+      {isImageOpen &&
+        image &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${studentName}'s profile photo`}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            onClick={() => setIsImageOpen(false)}
+          >
+            <button
+              type="button"
+              aria-label="Close enlarged profile photo"
+              className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1424] text-xl text-white"
+              onClick={() => setIsImageOpen(false)}
+            >
+              ×
+            </button>
+            <div
+              className="relative h-[min(80vh,720px)] w-[min(90vw,720px)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Image
+                src={image}
+                alt={`${studentName} profile`}
+                fill
+                sizes="90vw"
+                unoptimized
+                className="rounded-2xl object-contain"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </article>
   );
 }
@@ -676,13 +732,15 @@ function StudentInfo({
   icon,
   label,
   value,
+  className = "",
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  className?: string;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2.5 rounded-[14px] border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
+    <div className={`flex min-w-0 items-start gap-2.5 rounded-[14px] border border-white/[0.07] bg-white/[0.025] px-3 py-2.5 ${className}`}>
       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-blue-300/[0.10] bg-blue-500/[0.06] text-blue-300">
         {icon}
       </div>
