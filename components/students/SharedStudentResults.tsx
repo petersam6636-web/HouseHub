@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import Loading from "@/components/Loading";
 import {
   Activity,
   ArrowDownLeft,
@@ -17,7 +18,6 @@ import {
   CreditCard,
   DoorOpen,
   GraduationCap,
-  LoaderCircle,
   MapPin,
   MessageCircle,
   MoreHorizontal,
@@ -668,12 +668,7 @@ export default function SharedStudentResults() {
   }, [project, student]);
 
   if (isLoading) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] text-sm text-slate-400">
-        <LoaderCircle size={18} className="mr-2 animate-spin text-blue-300" />
-        Loading your results...
-      </main>
-    );
+    return <Loading />;
   }
 
   if (loadError || !project || !student) {
@@ -789,7 +784,7 @@ export default function SharedStudentResults() {
         <div
           role="tablist"
           aria-label="Student results sections"
-          className="relative rounded-2xl border border-white/[0.06] bg-[#0B1424] p-2"
+          className="relative"
         >
           <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
             {tabItems.map((tab, index) => {

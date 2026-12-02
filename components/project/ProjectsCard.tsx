@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import useApp from "@/lib/useApp";
 import DeleteConfirmationMenu from "@/components/DeleteConfirmationMenu";
@@ -366,7 +367,7 @@ function ProjectCard({
             className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-blue-400/20 bg-blue-500/[0.08] px-3 text-xs font-semibold text-blue-200 transition hover:border-blue-300/35 hover:bg-blue-500/[0.14]"
           >
             <QrCode size={15} />
-            Student QR
+            Share students
           </button>
         </div>
 
@@ -479,80 +480,87 @@ function ProjectCard({
           />
         </div>
       </article>
-      {shareUrl && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`project-qr-title-${project.id}`}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          onClick={() => setShareUrl("")}
-        >
-          <section
-            className="relative w-full max-w-sm rounded-3xl border border-blue-400/15 bg-[#0B1424] p-5 text-white shadow-2xl shadow-black/50 sm:p-6"
-            onClick={(event) => event.stopPropagation()}
+      {shareUrl &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`project-qr-title-${project.id}`}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setShareUrl("")}
           >
-            <button
-              type="button"
-              onClick={() => setShareUrl("")}
-              aria-label="Close student QR code"
-              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+            <section
+              className="relative w-full max-w-sm rounded-3xl border border-blue-400/15 bg-[#0B1424] p-5 text-white shadow-2xl shadow-black/50 sm:p-6"
+              onClick={(event) => event.stopPropagation()}
             >
-              <X size={17} />
-            </button>
-            <div className="text-center">
-              <div className="mx-auto flex size-11 items-center justify-center rounded-2xl border border-blue-300/15 bg-blue-500/[0.08] text-blue-300">
-                <QrCode size={20} />
-              </div>
-              <h2
-                id={`project-qr-title-${project.id}`}
-                className="mt-3 text-lg font-semibold"
-              >
-                Student access QR
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-slate-400">
-                Students can scan this code to find their record in {project.title}.
-              </p>
-              <div className="mx-auto mt-4 inline-flex rounded-2xl bg-white p-3">
-                <QRCodeSVG
-                  value={shareUrl}
-                  size={196}
-                  level="H"
-                  title={`${project.title} student access QR code`}
-                />
-              </div>
-              <label
-                htmlFor={`project-share-link-${project.id}`}
-                className="mt-4 block text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400"
-              >
-                Student link
-              </label>
-              <input
-                id={`project-share-link-${project.id}`}
-                readOnly
-                value={shareUrl}
-                onFocus={(event) => event.currentTarget.select()}
-                className="mt-1.5 h-10 w-full rounded-xl border border-white/[0.08] bg-[#080F1B] px-3 text-xs text-slate-200 outline-none"
-              />
               <button
                 type="button"
-                onClick={() => void copyShareLink()}
-                className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500"
+                onClick={() => setShareUrl("")}
+                aria-label="Close student QR code"
+                className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
               >
-                {copyMessage === "Link copied" ? <Check size={15} /> : <Copy size={15} />}
-                Copy student link
+                <X size={17} />
               </button>
-              {copyMessage && (
-                <p
-                  role={copyMessage === "Link copied" ? "status" : "alert"}
-                  className={`mt-2 text-xs ${copyMessage === "Link copied" ? "text-emerald-300" : "text-rose-300"}`}
+              <div className="text-center">
+                <div className="mx-auto flex size-11 items-center justify-center rounded-2xl border border-blue-300/15 bg-blue-500/[0.08] text-blue-300">
+                  <QrCode size={20} />
+                </div>
+                <h2
+                  id={`project-qr-title-${project.id}`}
+                  className="mt-3 text-lg font-semibold"
                 >
-                  {copyMessage}
+                  Student access QR
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-slate-400">
+                  Students can scan this code to find their record in{" "}
+                  {project.title}.
                 </p>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
+                <div className="mx-auto mt-4 inline-flex rounded-2xl bg-white p-3">
+                  <QRCodeSVG
+                    value={shareUrl}
+                    size={196}
+                    level="H"
+                    title={`${project.title} student access QR code`}
+                  />
+                </div>
+                <label
+                  htmlFor={`project-share-link-${project.id}`}
+                  className="mt-4 block text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+                >
+                  Student link
+                </label>
+                <input
+                  id={`project-share-link-${project.id}`}
+                  readOnly
+                  value={shareUrl}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="mt-1.5 h-10 w-full rounded-xl border border-white/[0.08] bg-[#080F1B] px-3 text-xs text-slate-200 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void copyShareLink()}
+                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500"
+                >
+                  {copyMessage === "Link copied" ? (
+                    <Check size={15} />
+                  ) : (
+                    <Copy size={15} />
+                  )}
+                  Copy student link
+                </button>
+                {copyMessage && (
+                  <p
+                    role={copyMessage === "Link copied" ? "status" : "alert"}
+                    className={`mt-2 text-xs ${copyMessage === "Link copied" ? "text-emerald-300" : "text-rose-300"}`}
+                  >
+                    {copyMessage}
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
