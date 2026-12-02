@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
 import { verifyAuthorizationPassword } from "@/lib/authorizationPassword";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { supabase } from "@/lib/supabase-client";
@@ -31,6 +32,7 @@ export default function LinkPasswordPrompt({
   const [userId, setUserId] = useState<string | null>(null);
   const [storedPassword, setStoredPassword] = useState<string | null>(null);
   const [password, setPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -172,16 +174,26 @@ export default function LinkPasswordPrompt({
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <label className="block text-left text-xs font-medium text-slate-300">
               Link authorization password
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                disabled={isVerifying}
-                className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
-                placeholder="Enter your link password"
-              />
+              <div className="relative mt-2">
+                <input
+                  type={isPasswordVisible ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                  disabled={isVerifying}
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 pr-12 text-sm text-white outline-none transition focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
+                  placeholder="Enter your link password"
+                />
+                <PasswordVisibilityToggle
+                  visible={isPasswordVisible}
+                  onToggle={() =>
+                    setIsPasswordVisible((visible) => !visible)
+                  }
+                  disabled={isVerifying}
+                  label="link authorization password"
+                />
+              </div>
               <PasswordStrengthFeedback
                 password={password}
                 existingPassword

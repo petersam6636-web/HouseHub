@@ -413,6 +413,28 @@ a {
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
+.form-field .password-input-wrap {
+  position: relative;
+}
+
+.form-field .password-input-wrap input {
+  padding-right: 44px;
+}
+
+.register-password-toggle {
+  color: var(--muted);
+}
+
+.register-password-toggle:hover {
+  background: var(--focus-ring);
+  color: var(--foreground);
+}
+
+.register-password-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .form-field input::placeholder {
   color: var(--muted);
 }

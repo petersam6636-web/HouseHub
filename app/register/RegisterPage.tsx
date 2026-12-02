@@ -9,6 +9,7 @@ import gsap from 'gsap'
 import {useGSAP} from '@gsap/react';
 import { supabase } from "@/lib/supabase-client";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
 import {
   isStrongPassword,
   PASSWORD_REQUIREMENTS,
@@ -37,6 +38,7 @@ export default function RegisterPage() {
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [feedback, setFeedback] = useState("");
   const [feedbackType, setFeedbackType] = useState<"error" | "success">("error");
@@ -106,6 +108,7 @@ export default function RegisterPage() {
 
   const switchMode = () => {
     setMode((currentMode) => (currentMode === "signin" ? "signup" : "signin"));
+    setIsPasswordVisible(false);
     setFeedback("");
   };
 
@@ -177,24 +180,32 @@ export default function RegisterPage() {
                 </Link>
               )}
             </div>
-            <input
-              id="password"
-              type="password"
-              name="password"
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              placeholder="Enter your password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={mode === "signup" ? 8 : 6}
-              pattern={
-                mode === "signup"
-                  ? STRONG_PASSWORD_PATTERN.source
-                  : undefined
-              }
-              title={mode === "signup" ? PASSWORD_REQUIREMENTS : undefined}
-              required
-              disabled={isPending}
-            />
+            <div className="password-input-wrap">
+              <input
+                id="password"
+                type={isPasswordVisible ? "text" : "password"}
+                name="password"
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={mode === "signup" ? 8 : 6}
+                pattern={
+                  mode === "signup"
+                    ? STRONG_PASSWORD_PATTERN.source
+                    : undefined
+                }
+                title={mode === "signup" ? PASSWORD_REQUIREMENTS : undefined}
+                required
+                disabled={isPending}
+              />
+              <PasswordVisibilityToggle
+                visible={isPasswordVisible}
+                onToggle={() => setIsPasswordVisible((visible) => !visible)}
+                disabled={isPending}
+                className="register-password-toggle"
+              />
+            </div>
             <PasswordStrengthFeedback
               password={password}
               existingPassword={mode === "signin"}

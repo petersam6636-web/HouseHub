@@ -28,6 +28,7 @@ import {
 
 import Header from "@/components/Header";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
 import useApp from "@/lib/useApp";
 import { getStudentBalance } from "@/lib/studentBalance";
 import { verifyProjectPassword } from "@/lib/projectPassword";
@@ -259,6 +260,8 @@ export default function StudentTransactionsPage() {
   const [description, setDescription] = useState("");
   const [password, setPassword] = useState("");
   const [projectPassword, setProjectPassword] = useState("");
+  const [isStudentPasswordVisible, setIsStudentPasswordVisible] = useState(false);
+  const [isProjectPasswordVisible, setIsProjectPasswordVisible] = useState(false);
 
   const [transactionStep, setTransactionStep] = useState<
     "password" | "project-password" | "details" | "verification"
@@ -324,6 +327,8 @@ export default function StudentTransactionsPage() {
     setDescription("");
     setPassword("");
     setProjectPassword("");
+    setIsStudentPasswordVisible(false);
+    setIsProjectPasswordVisible(false);
     setVerificationSeconds(6);
     setError("");
     setSuccess("");
@@ -339,6 +344,8 @@ export default function StudentTransactionsPage() {
     setTransactionStep("password");
     setPassword("");
     setProjectPassword("");
+    setIsStudentPasswordVisible(false);
+    setIsProjectPasswordVisible(false);
     setError("");
   };
 
@@ -1105,21 +1112,30 @@ export default function StudentTransactionsPage() {
                       Student password
                     </label>
 
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(event) =>
-                        setPassword(event.target.value)
-                      }
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          void verifyStudentPassword();
+                    <div className="relative">
+                      <input
+                        type={isStudentPasswordVisible ? "text" : "password"}
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(event) =>
+                          setPassword(event.target.value)
                         }
-                      }}
-                      placeholder="Enter your student password"
-                      className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
-                    />
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            void verifyStudentPassword();
+                          }
+                        }}
+                        placeholder="Enter your student password"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                      />
+                      <PasswordVisibilityToggle
+                        visible={isStudentPasswordVisible}
+                        onToggle={() =>
+                          setIsStudentPasswordVisible((visible) => !visible)
+                        }
+                        label="student password"
+                      />
+                    </div>
                     <PasswordStrengthFeedback
                       password={password}
                       existingPassword
@@ -1175,22 +1191,31 @@ export default function StudentTransactionsPage() {
                     <label className="mb-2 block text-xs font-medium text-slate-300">
                       Project password
                     </label>
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      value={projectPassword}
-                      onChange={(event) => {
-                        setProjectPassword(event.target.value);
-                        setError("");
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          void verifyHousemasterPassword();
+                    <div className="relative">
+                      <input
+                        type={isProjectPasswordVisible ? "text" : "password"}
+                        autoComplete="current-password"
+                        value={projectPassword}
+                        onChange={(event) => {
+                          setProjectPassword(event.target.value);
+                          setError("");
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            void verifyHousemasterPassword();
+                          }
+                        }}
+                        placeholder="Enter the housemaster password"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
+                      />
+                      <PasswordVisibilityToggle
+                        visible={isProjectPasswordVisible}
+                        onToggle={() =>
+                          setIsProjectPasswordVisible((visible) => !visible)
                         }
-                      }}
-                      placeholder="Enter the housemaster password"
-                      className="w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50"
-                    />
+                        label="project password"
+                      />
+                    </div>
                     <PasswordStrengthFeedback
                       password={projectPassword}
                       existingPassword

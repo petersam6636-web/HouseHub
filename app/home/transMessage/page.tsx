@@ -22,6 +22,7 @@ import {
 
 import Header from "@/components/Header";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
 import { fetchProjectForUser } from "@/lib/projectService";
 import { deleteTransactionsWithProjectPassword } from "@/lib/projectPassword";
 import useApp from "@/lib/useApp";
@@ -121,6 +122,8 @@ function TransactionMessagesContent() {
     useState<DeleteConfirmation | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
+  const [isDeletePasswordVisible, setIsDeletePasswordVisible] =
+    useState(false);
   const [deletePasswordError, setDeletePasswordError] = useState("");
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
@@ -138,6 +141,11 @@ function TransactionMessagesContent() {
   }, [notice]);
 
   const project = projects.find((item) => item.id === projectId);
+
+  useEffect(() => {
+    if (!deleteConfirmation) setIsDeletePasswordVisible(false);
+  }, [deleteConfirmation]);
+
   const student = project?.students.find(
     (item) => item.id === studentId
   );
@@ -702,7 +710,7 @@ function TransactionMessagesContent() {
               />
               <input
                 id="student-transaction-delete-password"
-                type="password"
+                type={isDeletePasswordVisible ? "text" : "password"}
                 autoComplete="current-password"
                 value={deletePassword}
                 onChange={(event) => {
@@ -714,7 +722,15 @@ function TransactionMessagesContent() {
                 }}
                 disabled={isConfirmingDelete}
                 placeholder="Enter the housemaster password"
-                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50 disabled:opacity-60"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] pl-10 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500/50 disabled:opacity-60"
+              />
+              <PasswordVisibilityToggle
+                visible={isDeletePasswordVisible}
+                onToggle={() =>
+                  setIsDeletePasswordVisible((visible) => !visible)
+                }
+                disabled={isConfirmingDelete}
+                label="project password"
               />
             </div>
             <PasswordStrengthFeedback

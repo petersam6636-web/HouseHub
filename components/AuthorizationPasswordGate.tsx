@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
 import { AlertCircle, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
 import { getErrorMessage } from "@/lib/errorMessage";
 import { hashAuthorizationPassword } from "@/lib/authorizationPassword";
 import {
@@ -29,6 +30,8 @@ export default function AuthorizationPasswordGate({
   const [retry, setRetry] = useState(0);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const isAuthenticationPage =
@@ -59,6 +62,8 @@ export default function AuthorizationPasswordGate({
       setState(nextUserId ? "checking" : "signed-out");
       setPassword("");
       setConfirmation("");
+      setIsPasswordVisible(false);
+      setIsConfirmationVisible(false);
       setFormError(null);
       onReadinessChange(false);
     });
@@ -214,36 +219,56 @@ export default function AuthorizationPasswordGate({
           <form onSubmit={handleSavePassword} className="mt-6 space-y-4">
             <label className="block text-left text-xs font-medium text-slate-300">
               Link authorization password
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                minLength={8}
-                pattern={STRONG_PASSWORD_PATTERN.source}
-                title={PASSWORD_REQUIREMENTS}
-                required
-                disabled={isSaving}
-                className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
-                placeholder="At least 8 characters"
-              />
+              <div className="relative mt-2">
+                <input
+                  type={isPasswordVisible ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  pattern={STRONG_PASSWORD_PATTERN.source}
+                  title={PASSWORD_REQUIREMENTS}
+                  required
+                  disabled={isSaving}
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
+                  placeholder="At least 8 characters"
+                />
+                <PasswordVisibilityToggle
+                  visible={isPasswordVisible}
+                  onToggle={() =>
+                    setIsPasswordVisible((visible) => !visible)
+                  }
+                  disabled={isSaving}
+                  label="link authorization password"
+                />
+              </div>
               <PasswordStrengthFeedback password={password} />
             </label>
             <label className="block text-left text-xs font-medium text-slate-300">
               Confirm link authorization password
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
-                minLength={8}
-                pattern={STRONG_PASSWORD_PATTERN.source}
-                title={PASSWORD_REQUIREMENTS}
-                required
-                disabled={isSaving}
-                className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
-                placeholder="Enter it again"
-              />
+              <div className="relative mt-2">
+                <input
+                  type={isConfirmationVisible ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                  minLength={8}
+                  pattern={STRONG_PASSWORD_PATTERN.source}
+                  title={PASSWORD_REQUIREMENTS}
+                  required
+                  disabled={isSaving}
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/10 disabled:opacity-60"
+                  placeholder="Enter it again"
+                />
+                <PasswordVisibilityToggle
+                  visible={isConfirmationVisible}
+                  onToggle={() =>
+                    setIsConfirmationVisible((visible) => !visible)
+                  }
+                  disabled={isSaving}
+                  label="confirmation password"
+                />
+              </div>
             </label>
 
             {formError && (

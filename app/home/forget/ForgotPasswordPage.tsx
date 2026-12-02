@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, KeyRound, Mail, RefreshCw } from "lucide-react";
 
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
+import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
 import {
   isStrongPassword,
   PASSWORD_REQUIREMENTS,
@@ -35,6 +36,8 @@ export default function ForgotPasswordPage({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [feedbackType, setFeedbackType] = useState<"error" | "success">(
     "success"
@@ -291,40 +294,62 @@ export default function ForgotPasswordPage({
                 <>
                   <div className="form-field">
                     <label htmlFor="new-password">New password</label>
-                    <input
-                      id="new-password"
-                      type="password"
-                      name="new-password"
-                      autoComplete="new-password"
-                      placeholder="Create a strong password"
-                      minLength={8}
-                      pattern={STRONG_PASSWORD_PATTERN.source}
-                      title={PASSWORD_REQUIREMENTS}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                      disabled={isSubmitting}
-                    />
+                    <div className="password-input-wrap">
+                      <input
+                        id="new-password"
+                        type={isPasswordVisible ? "text" : "password"}
+                        name="new-password"
+                        autoComplete="new-password"
+                        placeholder="Create a strong password"
+                        minLength={8}
+                        pattern={STRONG_PASSWORD_PATTERN.source}
+                        title={PASSWORD_REQUIREMENTS}
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                        disabled={isSubmitting}
+                      />
+                      <PasswordVisibilityToggle
+                        visible={isPasswordVisible}
+                        onToggle={() =>
+                          setIsPasswordVisible((visible) => !visible)
+                        }
+                        disabled={isSubmitting}
+                        label="new password"
+                        className="register-password-toggle"
+                      />
+                    </div>
                     <PasswordStrengthFeedback password={password} />
                   </div>
                   <div className="form-field">
                     <label htmlFor="confirm-password">Confirm new password</label>
-                    <input
-                      id="confirm-password"
-                      type="password"
-                      name="confirm-password"
-                      autoComplete="new-password"
-                      placeholder="Enter your new password again"
-                      minLength={8}
-                      pattern={STRONG_PASSWORD_PATTERN.source}
-                      title={PASSWORD_REQUIREMENTS}
-                      value={confirmPassword}
-                      onChange={(event) =>
-                        setConfirmPassword(event.target.value)
-                      }
-                      required
-                      disabled={isSubmitting}
-                    />
+                    <div className="password-input-wrap">
+                      <input
+                        id="confirm-password"
+                        type={isConfirmPasswordVisible ? "text" : "password"}
+                        name="confirm-password"
+                        autoComplete="new-password"
+                        placeholder="Enter your new password again"
+                        minLength={8}
+                        pattern={STRONG_PASSWORD_PATTERN.source}
+                        title={PASSWORD_REQUIREMENTS}
+                        value={confirmPassword}
+                        onChange={(event) =>
+                          setConfirmPassword(event.target.value)
+                        }
+                        required
+                        disabled={isSubmitting}
+                      />
+                      <PasswordVisibilityToggle
+                        visible={isConfirmPasswordVisible}
+                        onToggle={() =>
+                          setIsConfirmPasswordVisible((visible) => !visible)
+                        }
+                        disabled={isSubmitting}
+                        label="confirmation password"
+                        className="register-password-toggle"
+                      />
+                    </div>
                   </div>
                 </>
               )}
