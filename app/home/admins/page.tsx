@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ADMIN_USER_ID } from "@/lib/adminAccess";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 type AdminPageProps = {
@@ -19,21 +20,12 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     throw userError;
   }
 
-  if (!user || typeof id !== "string" || id !== user.id) {
-    redirect("/home");
-  }
-
-  const { data: admin, error: adminError } = await supabase
-    .from("Admins")
-    .select("admin_id")
-    .limit(1)
-    .maybeSingle();
-
-  if (adminError) {
-    throw new Error(`Unable to verify admin access: ${adminError.message}`);
-  }
-
-  if (admin?.admin_id !== id) {
+  if (
+    !user ||
+    user.id !== ADMIN_USER_ID ||
+    typeof id !== "string" ||
+    id !== user.id
+  ) {
     redirect("/home");
   }
 

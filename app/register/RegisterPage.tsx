@@ -10,6 +10,7 @@ import {useGSAP} from '@gsap/react';
 import { supabase } from "@/lib/supabase-client";
 import PasswordStrengthFeedback from "@/components/PasswordStrengthFeedback";
 import PasswordVisibilityToggle from "@/components/PasswordVisibilityToggle";
+import { getAdminPath } from "@/lib/adminAccess";
 import { getSafeAuthReturnPath } from "@/lib/authRedirect";
 import {
   isStrongPassword,
@@ -24,22 +25,6 @@ function getPostAuthPath() {
   const nextPath = new URLSearchParams(window.location.search).get("next");
 
   return getSafeAuthReturnPath(nextPath) ?? "/home";
-}
-
-async function getAdminPath(userId: string) {
-  const { data, error } = await supabase
-    .from("Admins")
-    .select("admin_id")
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Unable to verify admin access: ${error.message}`);
-  }
-
-  return data?.admin_id === userId
-    ? `/home/admins?id=${encodeURIComponent(userId)}`
-    : null;
 }
 
 export default function RegisterPage() {
@@ -85,7 +70,7 @@ export default function RegisterPage() {
           return;
         }
 
-        const adminPath = await getAdminPath(data.user.id);
+        const adminPath = getAdminPath(data.user.id);
         router.replace(adminPath ?? postAuthPath);
         return;
       }
@@ -107,9 +92,7 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        const adminPath = data.user
-          ? await getAdminPath(data.user.id)
-          : null;
+        const adminPath = data.user ? getAdminPath(data.user.id) : null;
         router.replace(adminPath ?? postAuthPath);
         return;
       }

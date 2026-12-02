@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LoaderCircle, X } from "lucide-react";
 import Link from 'next/link'
+import { getAdminPath } from "@/lib/adminAccess";
 import { supabase } from "@/lib/supabase-client";
 
 type Props = {
@@ -64,7 +65,9 @@ export default function AuthEntryButton({
       if (userError) throw userError;
 
       if (userData.user) {
-        router.push(returnTo ?? "/home/project");
+        router.push(
+          getAdminPath(userData.user.id) ?? returnTo ?? "/home/project"
+        );
         return;
       }
 
