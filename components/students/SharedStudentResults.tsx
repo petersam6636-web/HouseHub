@@ -428,7 +428,7 @@ function ExeatList({ exeats }: { exeats: Exeat[] }) {
             <img
               src={exeat.exeat_image}
               alt=""
-              className="h-44 w-full bg-[#080D18] object-cover"
+              className="h-56 w-full bg-[#080D18] object-cover"
             />
           )}
           <div className="p-4">

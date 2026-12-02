@@ -503,7 +503,7 @@ function ExeatDashboardContent() {
                     type="button"
                     onClick={() => setExpandedExeat(exeat)}
                     aria-label={`View Exeat image for ${studentNames.get(exeat.student_id) ?? "student"}`}
-                    className="group relative block aspect-[16/10] w-full overflow-hidden bg-[#060d18] text-left"
+                    className="group relative block aspect-[4/3] w-full overflow-hidden bg-[#060d18] text-left"
                   >
                     <Image
                       src={exeat.exeat_image}
