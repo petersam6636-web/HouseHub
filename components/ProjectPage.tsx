@@ -54,7 +54,7 @@ export default function ProjectPage() {
 
   return (
     <main className="flex min-h-[calc(100vh-72px)] w-full py-4 text-white sm:py-6">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6 lg:px-8">
         {isLoading ? (
           <Loading />
         ) : loadError ? (

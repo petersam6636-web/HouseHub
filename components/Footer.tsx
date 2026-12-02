@@ -36,7 +36,7 @@ export default function Footer() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.025)_1px,transparent_1px)] [background-size:28px_28px]" />
       </div>
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* CTA */}
         <div className="relative py-16 sm:py-20 lg:py-24">
           <div className="relative overflow-hidden rounded-[2rem] border border-blue-400/[0.15] bg-gradient-to-br from-[#101D32] via-[#0B1424] to-[#080D17] px-6 py-10 shadow-[0_25px_100px_rgba(37,99,235,0.08)] sm:px-10 sm:py-14 lg:px-16 lg:py-16">

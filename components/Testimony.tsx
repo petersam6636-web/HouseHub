@@ -64,7 +64,7 @@ export default function TestimonialSection() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.025)_1px,transparent_1px)] [background-size:28px_28px]" />
       </div>
 
-      <div className="mx-auto w-full max-w-[1440px]">
+      <div className="mx-auto w-full max-w-6xl">
         {/* Section heading */}
         <div className="mx-auto mb-16 max-w-3xl text-center sm:mb-20">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-400/15 bg-blue-500/[0.06] px-3.5 py-2">

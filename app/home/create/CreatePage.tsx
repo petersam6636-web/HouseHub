@@ -408,7 +408,7 @@ export default function CreateProject() {
       </div>
 
 
-      <div className="mx-auto w-full max-w-[1200px]">
+      <div className="mx-auto w-full max-w-6xl">
         <Link
           href="/home/project"
           className="group mb-4 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
@@ -448,7 +448,7 @@ export default function CreateProject() {
             {/* Form card */}
             <div className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#070D16]/65">
               <form onSubmit={handleSubmit}>
-                <div className="min-h-[480px] px-4 py-5 sm:px-5 sm:py-6">
+                <div className="min-h-[465px] px-4 py-5 sm:px-5 sm:py-6">
                   {step === 0 ? (
                     <div
                       key={step}
