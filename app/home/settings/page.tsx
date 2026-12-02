@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  Copy,
   Link2,
   LoaderCircle,
   LogOut,
@@ -45,7 +47,6 @@ function getInitials(name: string) {
 }
 
 export default function SettingsPage() {
-  const router = useRouter();
   const { authenticatedId } = useApp();
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,6 +57,11 @@ export default function SettingsPage() {
   const [shareProjectsError, setShareProjectsError] = useState<string | null>(
     null
   );
+  const [selectedShareProject, setSelectedShareProject] =
+    useState<ShareableProject | null>(null);
+  const [shareResultsUrl, setShareResultsUrl] = useState("");
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const [shareLinkError, setShareLinkError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -102,6 +108,10 @@ export default function SettingsPage() {
   }, [isProfileOpen, isShareResultsOpen]);
 
   async function openShareResults() {
+    setSelectedShareProject(null);
+    setShareResultsUrl("");
+    setShareLinkCopied(false);
+    setShareLinkError(null);
     setIsShareResultsOpen(true);
     setShareProjectsError(null);
 
@@ -128,6 +138,42 @@ export default function SettingsPage() {
       );
     } finally {
       setIsLoadingShareProjects(false);
+    }
+  }
+
+  function selectShareProject(project: ShareableProject) {
+    setSelectedShareProject(project);
+    setShareResultsUrl(
+      new URL(
+        `/home/Find?id=${encodeURIComponent(project.id)}`,
+        window.location.origin
+      ).toString()
+    );
+    setShareLinkCopied(false);
+    setShareLinkError(null);
+  }
+
+  function closeShareResults() {
+    setIsShareResultsOpen(false);
+    setSelectedShareProject(null);
+    setShareResultsUrl("");
+    setShareLinkCopied(false);
+    setShareLinkError(null);
+  }
+
+  async function copyShareResultsUrl() {
+    if (!shareResultsUrl) return;
+
+    try {
+      await navigator.clipboard.writeText(shareResultsUrl);
+      setShareLinkCopied(true);
+      setShareLinkError(null);
+    } catch (error) {
+      console.error("Unable to copy the student results link.", error);
+      setShareLinkCopied(false);
+      setShareLinkError(
+        "Unable to copy the link. Select and copy it from the field below."
+      );
     }
   }
 
@@ -344,7 +390,7 @@ export default function SettingsPage() {
             className="premium-scrollbar fixed inset-0 z-[1150] overflow-x-hidden overflow-y-auto bg-[#05070D] text-white"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
-                setIsShareResultsOpen(false);
+                closeShareResults();
               }
             }}
           >
@@ -355,101 +401,187 @@ export default function SettingsPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="share-results-title"
-              className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-9"
+              className={`relative mx-auto flex min-h-dvh w-full ${
+                selectedShareProject
+                  ? "max-w-md items-center justify-center px-4 py-6"
+                  : "max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-9"
+              }`}
             >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-blue-300">
-                    HouseHub sharing
-                  </p>
-                  <h1
-                    id="share-results-title"
-                    className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
+              {selectedShareProject ? (
+                <div className="relative w-full rounded-[24px] border border-blue-400/15 bg-[#080f1c] p-5 shadow-[0_20px_80px_rgba(0,0,0,0.4)] sm:p-6">
+                  <button
+                    type="button"
+                    onClick={closeShareResults}
+                    aria-label="Close student QR code"
+                    className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
                   >
-                    Share student results
-                  </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
-                    Select one of your projects. The student will confirm
-                    their identity before viewing their own results.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsShareResultsOpen(false)}
-                  aria-label="Close project picker"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {isLoadingShareProjects ? (
-                <div className="flex flex-1 items-center justify-center py-16 text-sm text-slate-400">
-                  <LoaderCircle
-                    size={18}
-                    className="mr-2 animate-spin text-blue-300"
-                  />
-                  Loading your projects...
-                </div>
-              ) : shareProjectsError ? (
-                <div
-                  role="alert"
-                  className="mt-8 rounded-2xl border border-rose-300/15 bg-rose-400/[0.06] p-5 text-sm text-rose-200"
-                >
-                  {shareProjectsError}
-                </div>
-              ) : shareProjects.length > 0 ? (
-                <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {shareProjects.map((project) => (
+                    <X size={17} />
+                  </button>
+                  <div className="flex flex-col items-center text-center">
+                    <div className="mb-4 flex size-11 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/10 text-blue-300">
+                      <Link2 size={20} />
+                    </div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-blue-300">
+                      HouseHub sharing
+                    </p>
+                    <h1
+                      id="share-results-title"
+                      className="mt-2 text-lg font-semibold tracking-tight text-white"
+                    >
+                      {selectedShareProject.title}
+                    </h1>
+                    <p className="mt-1 max-w-[260px] text-xs leading-5 text-slate-400">
+                      Students can scan this code to open Find and look up
+                      their own results.
+                    </p>
+                    <div className="mt-5 rounded-[22px] bg-white p-3 shadow-[0_0_35px_rgba(59,130,246,0.12)]">
+                      <QRCodeSVG
+                        value={shareResultsUrl}
+                        size={176}
+                        level="H"
+                        bgColor="#ffffff"
+                        fgColor="#07111f"
+                        marginSize={1}
+                        title={`${selectedShareProject.title} student results QR code`}
+                      />
+                    </div>
                     <button
-                      key={project.id}
+                      type="button"
+                      onClick={() => void copyShareResultsUrl()}
+                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500"
+                    >
+                      {shareLinkCopied ? (
+                        <Check size={15} />
+                      ) : (
+                        <Copy size={15} />
+                      )}
+                      {shareLinkCopied ? "Link copied" : "Copy student link"}
+                    </button>
+                    <label
+                      htmlFor="share-student-results-link"
+                      className="mt-4 block w-full text-left text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+                    >
+                      Student link
+                    </label>
+                    <input
+                      id="share-student-results-link"
+                      readOnly
+                      value={shareResultsUrl}
+                      onFocus={(event) => event.currentTarget.select()}
+                      className="mt-1.5 h-10 w-full rounded-xl border border-white/[0.08] bg-[#080F1B] px-3 text-xs text-slate-200 outline-none"
+                    />
+                    {shareLinkError && (
+                      <p role="alert" className="mt-2 text-left text-xs text-rose-300">
+                        {shareLinkError}
+                      </p>
+                    )}
+                    <button
                       type="button"
                       onClick={() => {
-                        setIsShareResultsOpen(false);
-                        router.push(
-                          `/home/Find?id=${encodeURIComponent(project.id)}`
-                        );
+                        setSelectedShareProject(null);
+                        setShareResultsUrl("");
+                        setShareLinkCopied(false);
+                        setShareLinkError(null);
                       }}
-                      className="group flex min-h-32 items-center gap-4 rounded-2xl border border-white/[0.08] bg-[#0B1424]/90 p-4 text-left transition hover:border-blue-400/30 hover:bg-blue-500/[0.06]"
+                      className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-white"
                     >
-                      {project.logo_image ? (
-                        <img
-                          src={project.logo_image}
-                          alt=""
-                          className="size-12 shrink-0 rounded-xl border border-white/10 bg-[#080D18] object-cover"
-                        />
-                      ) : (
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-blue-400/15 bg-blue-500/[0.08] text-blue-300">
-                          <Link2 size={19} />
-                        </div>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-white">
-                          {project.title}
-                        </span>
-                        <span className="mt-1 block truncate text-xs text-slate-400">
-                          {project.school_name}
-                        </span>
-                        <span className="mt-1 block truncate text-[10px] text-slate-500">
-                          {project.academic_year}
-                        </span>
-                      </span>
-                      <ArrowRight
-                        size={16}
-                        className="shrink-0 text-blue-300 transition group-hover:translate-x-1"
-                      />
+                      <ArrowLeft size={14} />
+                      Choose another project
                     </button>
-                  ))}
+                  </div>
                 </div>
               ) : (
-                <div className="mt-8 rounded-2xl border border-white/[0.07] bg-[#0B1424] px-5 py-12 text-center">
-                  <p className="text-sm font-semibold text-white">
-                    No projects to share yet
-                  </p>
-                  <p className="mt-2 text-xs leading-5 text-slate-400">
-                    Projects you own will appear here.
-                  </p>
-                </div>
+                <>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-blue-300">
+                        HouseHub sharing
+                      </p>
+                      <h1
+                        id="share-results-title"
+                        className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
+                      >
+                        Share student results
+                      </h1>
+                      <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
+                        Select a project to generate a QR code for its student
+                        results search.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeShareResults}
+                      aria-label="Close project picker"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  {isLoadingShareProjects ? (
+                    <div className="flex flex-1 items-center justify-center py-16 text-sm text-slate-400">
+                      <LoaderCircle
+                        size={18}
+                        className="mr-2 animate-spin text-blue-300"
+                      />
+                      Loading your projects...
+                    </div>
+                  ) : shareProjectsError ? (
+                    <div
+                      role="alert"
+                      className="mt-8 rounded-2xl border border-rose-300/15 bg-rose-400/[0.06] p-5 text-sm text-rose-200"
+                    >
+                      {shareProjectsError}
+                    </div>
+                  ) : shareProjects.length > 0 ? (
+                    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {shareProjects.map((project) => (
+                        <button
+                          key={project.id}
+                          type="button"
+                          onClick={() => selectShareProject(project)}
+                          className="group flex min-h-32 items-center gap-4 rounded-2xl border border-white/[0.08] bg-[#0B1424]/90 p-4 text-left transition hover:border-blue-400/30 hover:bg-blue-500/[0.06]"
+                        >
+                          {project.logo_image ? (
+                            <img
+                              src={project.logo_image}
+                              alt=""
+                              className="size-12 shrink-0 rounded-xl border border-white/10 bg-[#080D18] object-cover"
+                            />
+                          ) : (
+                            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-blue-400/15 bg-blue-500/[0.08] text-blue-300">
+                              <Link2 size={19} />
+                            </div>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-white">
+                              {project.title}
+                            </span>
+                            <span className="mt-1 block truncate text-xs text-slate-400">
+                              {project.school_name}
+                            </span>
+                            <span className="mt-1 block truncate text-[10px] text-slate-500">
+                              {project.academic_year}
+                            </span>
+                          </span>
+                          <ArrowRight
+                            size={16}
+                            className="shrink-0 text-blue-300 transition group-hover:translate-x-1"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-8 rounded-2xl border border-white/[0.07] bg-[#0B1424] px-5 py-12 text-center">
+                      <p className="text-sm font-semibold text-white">
+                        No projects to share yet
+                      </p>
+                      <p className="mt-2 text-xs leading-5 text-slate-400">
+                        Projects you own will appear here.
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
             </section>
           </div>,
