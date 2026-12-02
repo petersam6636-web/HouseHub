@@ -56,7 +56,7 @@ export default function LinkPasswordPrompt({
       if (error && error.name !== "AuthSessionMissingError") throw error;
 
       if (!data.user) {
-        router.replace(`/home/register?next=${encodeURIComponent(returnTo)}`);
+        router.replace(`/home/auth?next=${encodeURIComponent(returnTo)}`);
         return;
       }
 

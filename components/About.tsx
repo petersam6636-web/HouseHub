@@ -28,7 +28,7 @@ export default function AboutHouseHub() {
       </div>
 
       {/* Same max width and horizontal spacing as HeroSection */}
-      <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+      <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="grid items-center gap-10 md:grid-cols-2 md:gap-8 lg:gap-12">
           {/* LEFT: Abstract school dashboard */}
           <div className="order-2 relative mx-auto w-full max-w-[460px] md:order-1">

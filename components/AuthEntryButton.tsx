@@ -11,15 +11,21 @@ type Props = {
   children: ReactNode;
   className: string;
   ariaLabel?: string;
+  returnTo?: string;
+  autoOpen?: boolean;
+  hideTrigger?: boolean;
 };
 
 export default function AuthEntryButton({
   children,
   className,
   ariaLabel,
+  returnTo,
+  autoOpen = false,
+  hideTrigger = false,
 }: Props) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(autoOpen);
   const [pendingAction, setPendingAction] = useState<
     "checking" | "google" | "github" | null
   >(null);
@@ -58,7 +64,7 @@ export default function AuthEntryButton({
       if (userError) throw userError;
 
       if (userData.user) {
-        router.push("/home/project");
+        router.push(returnTo ?? "/home/project");
         return;
       }
 
@@ -83,7 +89,7 @@ export default function AuthEntryButton({
         provider,
         options: {
           redirectTo: new URL(
-            "/home/project",
+            returnTo ?? "/home/project",
             window.location.origin
           ).toString(),
         },
@@ -103,16 +109,18 @@ export default function AuthEntryButton({
 
   return (
     <>
-      <button
-        type="button"
-        className={className}
-        onClick={() => void handleEntryClick()}
-        disabled={pendingAction !== null}
-        aria-label={ariaLabel}
-        aria-busy={pendingAction === "checking"}
-      >
-        {children}
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          className={className}
+          onClick={() => void handleEntryClick()}
+          disabled={pendingAction !== null}
+          aria-label={ariaLabel}
+          aria-busy={pendingAction === "checking"}
+        >
+          {children}
+        </button>
+      )}
 
       {isOpen &&
         typeof document !== "undefined" &&
@@ -236,7 +244,11 @@ export default function AuthEntryButton({
                 Google or GitHub will sign you in or create your account securely.
               </p>
               <Link
-                href="/home/register"
+                href={
+                  returnTo
+                    ? `/home/register?next=${encodeURIComponent(returnTo)}`
+                    : "/home/register"
+                }
                 onClick={() => setIsOpen(false)}
                 className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-blue-400/25 hover:bg-white/[0.06] hover:text-white"
               >
