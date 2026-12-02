@@ -311,62 +311,62 @@ function JobList({
             : "border-cyan-400/20 bg-cyan-500/[0.05] text-cyan-200";
 
         return (
-        <article
-          key={job.id}
-          className={`rounded-2xl border p-4 ${
-            isCurrent
-              ? accent
-              : "border-white/[0.06] bg-white/[0.02]"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-white">{job.name}</h3>
-              <p className="mt-1 text-xs text-slate-400">{job.type} job</p>
+          <article
+            key={job.id}
+            className={`rounded-2xl border p-4 ${
+              isCurrent
+                ? accent
+                : "border-white/[0.06] bg-white/[0.02]"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">{job.name}</h3>
+                <p className="mt-1 text-xs text-slate-400">{job.type} job</p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <BriefcaseBusiness size={17} className="text-blue-300" />
+                {isCurrent && (
+                  <span
+                    className={`rounded-full border px-2 py-1 text-[9px] font-semibold uppercase tracking-wide ${accent}`}
+                  >
+                    Current {job.type.toLowerCase()} job
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2">
-              <BriefcaseBusiness size={17} className="text-blue-300" />
-              {isCurrent && (
-                <span
-                  className={`rounded-full border px-2 py-1 text-[9px] font-semibold uppercase tracking-wide ${accent}`}
-                >
-                  Current {job.type.toLowerCase()} job
-                </span>
-              )}
-            </div>
-          </div>
-          {job.description && (
-            <p className="mt-3 text-xs leading-5 text-slate-400">
-              {job.description}
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-slate-400">
-            <span className="rounded-lg border border-white/[0.06] px-2 py-1">
-              {job.level}
-            </span>
-            <span className="rounded-lg border border-white/[0.06] px-2 py-1">
-              {job.semester}
-            </span>
-            {job.days.map((day) => (
-              <span
-                key={`${job.id}-${day}`}
-                className="rounded-lg border border-white/[0.06] px-2 py-1"
-              >
-                {day}
+            {job.description && (
+              <p className="mt-3 text-xs leading-5 text-slate-400">
+                {job.description}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-slate-400">
+              <span className="rounded-lg border border-white/[0.06] px-2 py-1">
+                {job.level}
               </span>
-            ))}
-          </div>
-          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-500">
-            <Clock3 size={12} />
-            {formatTime(job.startTime)} – {formatTime(job.endTime)}
-          </p>
-          <p className="mt-1 text-[10px] text-slate-600">
-            Assigned {formatDate(job.assignedAt)}
-          </p>
-          <p className="mt-1 text-[10px] text-slate-600">
-            Created {formatDate(job.createdAt)}
-          </p>
-        </article>
+              <span className="rounded-lg border border-white/[0.06] px-2 py-1">
+                {job.semester}
+              </span>
+              {job.days.map((day) => (
+                <span
+                  key={`${job.id}-${day}`}
+                  className="rounded-lg border border-white/[0.06] px-2 py-1"
+                >
+                  {day}
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-500">
+              <Clock3 size={12} />
+              {formatTime(job.startTime)} – {formatTime(job.endTime)}
+            </p>
+            <p className="mt-1 text-[10px] text-slate-600">
+              Assigned {formatDate(job.assignedAt)}
+            </p>
+            <p className="mt-1 text-[10px] text-slate-600">
+              Created {formatDate(job.createdAt)}
+            </p>
+          </article>
         );
       })}
     </div>
@@ -806,9 +806,9 @@ export default function SharedStudentResults() {
         <div
           role="tablist"
           aria-label="Student results sections"
-          className="relative"
+          className="relative mx-auto w-full max-w-5xl"
         >
-          <div           className="grid grid-cols-3 gap-1 sm:grid-cols-7">
+          <div className="grid grid-cols-3 gap-1 md:grid-cols-4 lg:grid-cols-7">
             {tabItems.map((tab, index) => {
               const Icon = tab.icon;
               return (
@@ -822,7 +822,11 @@ export default function SharedStudentResults() {
                     setIsMoreOpen(false);
                   }}
                   className={`group flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-2.5 text-center transition ${
-                    index > 1 ? "hidden sm:flex" : "flex"
+                    index === 2
+                      ? "hidden md:flex"
+                      : index > 2
+                        ? "hidden lg:flex"
+                        : "flex"
                   } ${
                     activeTab === tab.id
                       ? "text-blue-200"
@@ -844,7 +848,10 @@ export default function SharedStudentResults() {
                 </button>
               );
             })}
-            <div ref={moreMenuRef} className="relative col-start-3 sm:hidden">
+            <div
+              ref={moreMenuRef}
+              className="relative col-start-3 md:col-start-4 lg:hidden"
+            >
               <button
                 type="button"
                 aria-expanded={isMoreOpen}
@@ -875,7 +882,7 @@ export default function SharedStudentResults() {
                     : "invisible -translate-y-1 opacity-0"
                 }`}
               >
-                {tabItems.slice(2).map((tab) => {
+                {tabItems.slice(2).map((tab, index) => {
                   const Icon = tab.icon;
                   return (
                     <button
@@ -887,6 +894,8 @@ export default function SharedStudentResults() {
                         setIsMoreOpen(false);
                       }}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${
+                        index === 0 ? "md:hidden" : ""
+                      } ${
                         activeTab === tab.id
                           ? "bg-blue-500/10 text-blue-200"
                           : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
