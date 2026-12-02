@@ -36,8 +36,13 @@ export default function AuthorizationPasswordGate({
   const [isSaving, setIsSaving] = useState(false);
   const isAuthenticationPage =
     pathname === "/home/register" || pathname.startsWith("/home/forget");
+  const isSharedStudentResultsPage =
+    pathname === "/home/Find" || pathname === "/home/shared-student";
   const isOpen =
-    !isAuthenticationPage && state !== "signed-out" && state !== "ready";
+    !isAuthenticationPage &&
+    !isSharedStudentResultsPage &&
+    state !== "signed-out" &&
+    state !== "ready";
 
   useEffect(() => {
     if (!isOpen) return;

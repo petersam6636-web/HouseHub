@@ -17,6 +17,7 @@ import {
 import Header from "@/components/Header";
 import LinkPasswordPrompt from "@/components/LinkPasswordPrompt";
 import { getErrorMessage } from "@/lib/errorMessage";
+import { getProjectOwnerIds } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import type { LinkUser } from "@/types";
 
@@ -34,6 +35,8 @@ function formatCreatedAt(value: string) {
 export default function LinkUserPage() {
   const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
   const [links, setLinks] = useState<LinkUser[]>([]);
+  const [managedOwnerIds, setManagedOwnerIds] = useState<string[]>([]);
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -48,6 +51,8 @@ export default function LinkUserPage() {
     async function loadLinks() {
       if (!verifiedUserId) {
         setLinks([]);
+        setManagedOwnerIds([]);
+        setSelectedOwnerId(null);
         setIsLoading(false);
         setLoadError(null);
         return;
@@ -55,10 +60,11 @@ export default function LinkUserPage() {
 
       setIsLoading(true);
       setLoadError(null);
+      const ownerIds = await getProjectOwnerIds(verifiedUserId);
       const { data, error } = await supabase
         .from("link_user")
         .select("user_id, link_user_id, block, created_at")
-        .eq("link_user_id", verifiedUserId)
+        .in("link_user_id", ownerIds)
         .order("created_at", { ascending: false });
 
       if (cancelled) return;
@@ -72,6 +78,10 @@ export default function LinkUserPage() {
       }
 
       setLinks((data ?? []) as LinkUser[]);
+      setManagedOwnerIds(ownerIds);
+      setSelectedOwnerId((current) =>
+        current && ownerIds.includes(current) ? current : ownerIds[0] ?? null
+      );
       setIsLoading(false);
     }
 
@@ -101,7 +111,7 @@ export default function LinkUserPage() {
         .from("link_user")
         .update({ block: !link.block })
         .eq("user_id", link.user_id)
-        .eq("link_user_id", verifiedUserId)
+        .eq("link_user_id", link.link_user_id)
         .select("user_id")
         .maybeSingle();
 
@@ -132,7 +142,7 @@ export default function LinkUserPage() {
         .from("link_user")
         .delete()
         .eq("user_id", deleteTarget.user_id)
-        .eq("link_user_id", verifiedUserId)
+        .eq("link_user_id", deleteTarget.link_user_id)
         .select("user_id")
         .maybeSingle();
 
@@ -152,8 +162,15 @@ export default function LinkUserPage() {
     }
   }
 
-  const qrHref = verifiedUserId
-    ? `/home/link?id=${encodeURIComponent(verifiedUserId)}`
+  const activeOwnerId =
+    selectedOwnerId && managedOwnerIds.includes(selectedOwnerId)
+      ? selectedOwnerId
+      : verifiedUserId;
+  const visibleLinks = links.filter(
+    (link) => link.link_user_id === activeOwnerId
+  );
+  const qrHref = activeOwnerId
+    ? `/home/link?id=${encodeURIComponent(activeOwnerId)}`
     : "/home/link";
 
   return (
@@ -198,22 +215,44 @@ export default function LinkUserPage() {
           )}
 
           <section className="mt-7 rounded-[26px] border border-white/[0.07] bg-[#0B1424]/80 p-4 shadow-[0_20px_65px_rgba(0,0,0,0.2)] sm:p-6">
-            <div className="mb-5 flex items-center justify-between gap-3">
+            <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-white">
-                  People connected to your account
+                  Linked account access
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  {links.length} {links.length === 1 ? "account" : "accounts"}
+                  {visibleLinks.length}{" "}
+                  {visibleLinks.length === 1 ? "account" : "accounts"} in this
+                  access group
                 </p>
               </div>
-              <Link
-                href={qrHref}
-                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-blue-300/15 bg-blue-500/[0.08] px-3 text-xs font-semibold text-blue-100 transition hover:bg-blue-500/[0.14]"
-              >
-                <Link2 size={15} />
-                Your QR code
-              </Link>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                {managedOwnerIds.length > 1 && (
+                  <select
+                    aria-label="Select linked account access group"
+                    value={activeOwnerId ?? ""}
+                    onChange={(event) =>
+                      setSelectedOwnerId(event.target.value || null)
+                    }
+                    className="h-10 min-w-0 rounded-xl border border-white/[0.08] bg-[#080f1c] px-3 text-xs text-slate-200 outline-none focus:border-blue-400/30 sm:max-w-56"
+                  >
+                    {managedOwnerIds.map((ownerId) => (
+                      <option key={ownerId} value={ownerId}>
+                        {ownerId === verifiedUserId
+                          ? "Your account"
+                          : `Shared account · ${ownerId.slice(0, 8)}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <Link
+                  href={qrHref}
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-blue-300/15 bg-blue-500/[0.08] px-3 text-xs font-semibold text-blue-100 transition hover:bg-blue-500/[0.14]"
+                >
+                  <Link2 size={15} />
+                  Share access
+                </Link>
+              </div>
             </div>
 
             {isLoading ? (
@@ -235,7 +274,7 @@ export default function LinkUserPage() {
                   Try again
                 </button>
               </div>
-            ) : links.length === 0 ? (
+            ) : visibleLinks.length === 0 ? (
               <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.09] px-5 text-center">
                 <div className="flex size-11 items-center justify-center rounded-2xl bg-blue-500/[0.08] text-blue-200">
                   <UsersRound size={19} />
@@ -244,13 +283,13 @@ export default function LinkUserPage() {
                   No linked accounts yet
                 </h3>
                 <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
-                  When someone connects to your HouseHub account, they will
-                  appear here and you can manage their access.
+                  Connected accounts for the selected access group will appear
+                  here. You can block access or remove a link.
                 </p>
               </div>
             ) : (
               <ul className="space-y-3">
-                {links.map((link) => {
+                {visibleLinks.map((link) => {
                   const key = getLinkKey(link);
                   const isPending = pendingKey === key;
 
@@ -352,6 +391,11 @@ export default function LinkUserPage() {
                           <p className="mt-2 break-all font-mono text-[11px] leading-5 text-slate-400">
                             {link.user_id}
                           </p>
+                          {link.link_user_id !== verifiedUserId && (
+                            <p className="mt-1 text-[10px] text-blue-200/70">
+                              Shared account · {link.link_user_id.slice(0, 8)}
+                            </p>
+                          )}
                           <p className="mt-1 text-[10px] text-slate-500">
                             {formatCreatedAt(link.created_at)}
                           </p>

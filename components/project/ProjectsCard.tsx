@@ -214,6 +214,10 @@ function ProjectCard({
       throw new Error("Sign in to delete this project.");
     }
 
+    if (project.user_id !== authenticatedId) {
+      throw new Error("You cannot delete a linked project.");
+    }
+
     const { data, error } = await supabase
       .from("projects")
       .delete()

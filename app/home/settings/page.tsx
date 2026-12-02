@@ -20,6 +20,7 @@ import AboutDeveloperCard from "@/components/AboutDeveloper";
 import SignOutConfirmation from "@/components/SignOutConfirmation";
 import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
 import { getErrorMessage } from "@/lib/errorMessage";
+import { getProjectOwnerIds } from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
 
@@ -107,10 +108,11 @@ export default function SettingsPage() {
 
     setIsLoadingShareProjects(true);
     try {
+      const ownerIds = await getProjectOwnerIds(authenticatedId);
       const { data, error } = await supabase
         .from("projects")
         .select("id, title, school_name, academic_year, logo_image")
-        .eq("user_id", authenticatedId)
+        .in("user_id", ownerIds)
         .order("created_at", { ascending: false });
 
       if (error) throw error;

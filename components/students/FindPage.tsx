@@ -148,39 +148,40 @@ export default function FindPage() {
     }
   }
 
-  function openStudentResults() {
+  async function openStudentResults() {
     if (!projectId || !foundStudent) return;
 
-    void supabase.auth.getUser().then(({ data, error }) => {
-      if (error || !data.user) {
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error && error.name !== "AuthSessionMissingError") throw error;
+
+      if (!data.user) {
         const nextPath = `/home/Find?id=${encodeURIComponent(projectId)}`;
         router.replace(`/home/auth?next=${encodeURIComponent(nextPath)}`);
         return;
       }
 
-      try {
-        const access = {
-          userId: data.user.id,
-          projectId,
-          studentId: foundStudent.id,
-          createdAt: Date.now(),
-        };
-        sessionStorage.setItem(
-          `househub:shared-student:${projectId}:${foundStudent.id}`,
-          JSON.stringify(access)
-        );
-        router.push(
-          `/home/shared-student?projectId=${encodeURIComponent(
-            projectId
-          )}&studentId=${encodeURIComponent(foundStudent.id)}`
-        );
-      } catch (error) {
-        console.error("Unable to open the student results page.", error);
-        setErrorMessage(
-          "Your browser could not open the results. Please try again."
-        );
-      }
-    });
+      const access = {
+        userId: data.user.id,
+        projectId,
+        studentId: foundStudent.id,
+        createdAt: Date.now(),
+      };
+      sessionStorage.setItem(
+        `househub:shared-student:${projectId}:${foundStudent.id}`,
+        JSON.stringify(access)
+      );
+      router.push(
+        `/home/shared-student?projectId=${encodeURIComponent(
+          projectId
+        )}&studentId=${encodeURIComponent(foundStudent.id)}`
+      );
+    } catch (error) {
+      console.error("Unable to open the student results page.", error);
+      setErrorMessage(
+        getErrorMessage(error, "Unable to open the student results page.")
+      );
+    }
   }
 
   if (isCheckingAuth) {
@@ -213,36 +214,36 @@ export default function FindPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-[#05070D] px-4 py-7 text-white sm:px-6 sm:py-10">
+    <main className="flex min-h-dvh items-center justify-center bg-[#05070D] px-4 py-4 text-white">
       <div className="mx-auto w-full max-w-6xl">
-        <Link
-          href="/home/settings"
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/25 hover:bg-white/[0.06] hover:text-white"
-        >
-          <ArrowLeft size={15} />
-          Settings
-        </Link>
+        <section className="mx-auto w-full max-w-md rounded-[26px] border border-blue-400/[0.12] bg-gradient-to-br from-[#11203A] via-[#0B1424] to-[#080D18] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.28)] sm:p-6">
+          <Link
+            href="/home/settings"
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-xs font-medium text-slate-300 transition hover:border-blue-400/25 hover:bg-white/[0.06] hover:text-white"
+          >
+            <ArrowLeft size={14} />
+            Settings
+          </Link>
 
-        <section className="mx-auto mt-8 w-full max-w-xl rounded-[28px] border border-blue-400/[0.12] bg-gradient-to-br from-[#11203A] via-[#0B1424] to-[#080D18] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.28)] sm:mt-12 sm:p-8">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-blue-300/15 bg-blue-500/[0.08] text-blue-300">
-            <GraduationCap size={24} />
+          <div className="mx-auto mt-3 flex size-12 items-center justify-center rounded-2xl border border-blue-300/15 bg-blue-500/[0.08] text-blue-300">
+            <GraduationCap size={21} />
           </div>
-          <p className="mt-5 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-300">
+          <p className="mt-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-300">
             Student results
           </p>
-          <h1 className="mt-2 text-center text-2xl font-bold tracking-tight">
+          <h1 className="mt-1.5 text-center text-xl font-bold tracking-tight sm:text-2xl">
             Find your student record
           </h1>
-          <p className="mt-2 text-center text-sm leading-6 text-slate-400">
+          <p className="mt-1.5 text-center text-xs leading-5 text-slate-400 sm:text-sm">
             Enter the same details registered with your housemaster. Your
             information is checked only in the selected project.
           </p>
 
-          <form onSubmit={handleFindStudent} className="mt-7 space-y-4">
+          <form onSubmit={handleFindStudent} className="mt-5 space-y-3">
             <div>
               <label
                 htmlFor="student-full-name"
-                className="mb-2 block text-xs font-medium text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
               >
                 Student name
               </label>
@@ -254,14 +255,14 @@ export default function FindPage() {
                 required
                 disabled={isSearching}
                 placeholder="Enter your registered name"
-                className="h-12 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
               />
             </div>
 
             <div>
               <label
                 htmlFor="student-emergency-number"
-                className="mb-2 block text-xs font-medium text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
               >
                 Emergency number
               </label>
@@ -274,14 +275,14 @@ export default function FindPage() {
                 required
                 disabled={isSearching}
                 placeholder="Enter your registered emergency number"
-                className="h-12 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
               />
             </div>
 
             <div>
               <label
                 htmlFor="student-find-password"
-                className="mb-2 block text-xs font-medium text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-300"
               >
                 Student password
               </label>
@@ -295,7 +296,7 @@ export default function FindPage() {
                   required
                   disabled={isSearching}
                   placeholder="Enter your student password"
-                  className="h-12 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
+                  className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#080E19] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400/40 disabled:opacity-60"
                 />
                 <PasswordVisibilityToggle
                   visible={isPasswordVisible}
@@ -320,7 +321,7 @@ export default function FindPage() {
             <button
               type="submit"
               disabled={isSearching}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
             >
               {isSearching ? (
                 <LoaderCircle size={17} className="animate-spin" />
@@ -334,8 +335,8 @@ export default function FindPage() {
           {foundStudent && (
             <button
               type="button"
-              onClick={openStudentResults}
-              className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-blue-400/20 bg-blue-500/[0.07] p-3.5 text-left transition hover:border-blue-300/35 hover:bg-blue-500/[0.11]"
+              onClick={() => void openStudentResults()}
+              className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-blue-400/20 bg-blue-500/[0.07] p-3 text-left transition hover:border-blue-300/35 hover:bg-blue-500/[0.11]"
             >
               {foundStudent.profile_image ? (
                 <img

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -13,6 +14,7 @@ import {
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
 import ProjectDashboardBento from "./ProjectDashboardBento";
+import TransferProjectOwnership from "./TransferProjectOwnership";
 
 import {
   fetchProjectForUser,
@@ -48,6 +50,7 @@ function formatDate(value: string | null) {
 export default function ProjectDetailsPage({
   projectId,
 }: ProjectDetailsPageProps) {
+  const router = useRouter();
   const { projects, setProjects, authenticatedId } = useApp();
 
   const isValidProjectId = isUuid(projectId);
@@ -235,6 +238,18 @@ export default function ProjectDetailsPage({
                 Starts {formatDate(project.start_date)}
               </span>
             </div>
+            <TransferProjectOwnership
+              projectId={project.id}
+              projectTitle={project.title}
+              ownerId={project.user_id}
+              authenticatedId={authenticatedId}
+              onTransferred={() => {
+                setProjects((currentProjects) =>
+                  currentProjects.filter((item) => item.id !== project.id)
+                );
+                router.replace("/home/project");
+              }}
+            />
           </section>
 
           {/* All dashboard cards and charts */}

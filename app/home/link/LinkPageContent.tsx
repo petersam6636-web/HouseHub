@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Header from "@/components/Header";
 import LinkPasswordPrompt from "@/components/LinkPasswordPrompt";
+import { getErrorMessage } from "@/lib/errorMessage";
+import { isProjectManager } from "@/lib/projectService";
 
 const HouseHubLinkQR = dynamic(() => import("./HouseHubLinkQR"), {
   ssr: false,
@@ -16,11 +18,54 @@ export default function LinkPageContent() {
   const searchParams = useSearchParams();
   const userId = searchParams.get("id");
   const [authorizedUserId, setAuthorizedUserId] = useState<string | null>(null);
+  const [canViewQR, setCanViewQR] = useState(false);
+  const [isCheckingAccess, setIsCheckingAccess] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
   const validUserId =
     userId !== null &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       userId
     );
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkQRAccess() {
+      if (!validUserId || !userId || !authorizedUserId) {
+        setCanViewQR(false);
+        setIsCheckingAccess(false);
+        setAccessError(null);
+        return;
+      }
+
+      setIsCheckingAccess(true);
+      setAccessError(null);
+
+      try {
+        const allowed = await isProjectManager(authorizedUserId, userId);
+        if (!active) return;
+        setCanViewQR(allowed);
+        if (!allowed) {
+          setAccessError(
+            "Your account is not authorized to manage links for this account."
+          );
+        }
+      } catch (error) {
+        if (!active) return;
+        console.error("Unable to verify link QR permissions.", error);
+        setAccessError(
+          getErrorMessage(error, "Unable to verify link permissions.")
+        );
+      } finally {
+        if (active) setIsCheckingAccess(false);
+      }
+    }
+
+    void checkQRAccess();
+    return () => {
+      active = false;
+    };
+  }, [authorizedUserId, userId, validUserId]);
 
   return (
     <>
@@ -35,11 +80,19 @@ export default function LinkPageContent() {
             Back to settings
           </Link>
           <div className="flex w-full items-center justify-center rounded-[28px] border border-white/[0.06] bg-[#0B1424]/60 p-2 sm:p-4">
-            {authorizedUserId && authorizedUserId === userId ? (
+            {canViewQR && userId ? (
               <HouseHubLinkQR userId={userId} />
             ) : validUserId ? (
-              <div className="flex min-h-80 w-full items-center justify-center text-sm text-slate-400">
-                Verify your link password to view your QR code.
+              <div
+                role={accessError ? "alert" : undefined}
+                className="flex min-h-80 w-full items-center justify-center px-6 text-center text-sm text-slate-400"
+              >
+                {accessError ??
+                  (isCheckingAccess
+                    ? "Verifying access to this account..."
+                    : authorizedUserId
+                      ? "This account cannot manage links for the selected account."
+                      : "Verify your link password to view the QR code.")}
               </div>
             ) : (
               <div className="flex min-h-80 w-full items-center justify-center px-6 text-center text-sm text-slate-400">
@@ -50,11 +103,10 @@ export default function LinkPageContent() {
           </div>
         </div>
       </main>
-      {validUserId && authorizedUserId !== userId && (
+      {validUserId && userId && !authorizedUserId && (
         <LinkPasswordPrompt
           returnTo={`/home/link?id=${encodeURIComponent(userId)}`}
           backHref="/home/settings"
-          expectedUserId={userId}
           onAuthorized={setAuthorizedUserId}
         />
       )}

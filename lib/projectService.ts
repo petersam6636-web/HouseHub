@@ -41,7 +41,7 @@ export type ProjectSchedulingFields = {
   part_time_next_run_at: string | null;
 };
 
-async function getProjectOwnerIds(userId: string): Promise<string[]> {
+export async function getProjectOwnerIds(userId: string): Promise<string[]> {
   const { data, error } = await supabase
     .from("link_user")
     .select("link_user_id")
@@ -58,6 +58,25 @@ async function getProjectOwnerIds(userId: string): Promise<string[]> {
         .filter((linkedUserId) => Boolean(linkedUserId)),
     ]),
   ];
+}
+
+export async function isProjectManager(
+  userId: string,
+  projectOwnerId: string
+): Promise<boolean> {
+  if (userId === projectOwnerId) return true;
+
+  const { data, error } = await supabase
+    .from("link_user")
+    .select("block")
+    .eq("user_id", userId)
+    .eq("link_user_id", projectOwnerId)
+    .eq("block", false)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data !== null;
 }
 
 export async function fetchProjectsForUser(

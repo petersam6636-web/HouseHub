@@ -24,7 +24,10 @@ import {
 import Header from "@/components/Header";
 import useApp from "@/lib/useApp";
 import { getErrorMessage } from "@/lib/errorMessage";
-import { fetchProjectForUser } from "@/lib/projectService";
+import {
+  fetchProjectForUser,
+  isProjectManager,
+} from "@/lib/projectService";
 import { supabase } from "@/lib/supabase-client";
 import type { ProjectWithRelations, StudentMessage } from "@/types";
 
@@ -83,6 +86,8 @@ function StudentChatContent() {
   const [reloadKey, setReloadKey] = useState(0);
   const [senderName, setSenderName] = useState("House Master");
   const [userError, setUserError] = useState<string | null>(null);
+  const [canManageNotes, setCanManageNotes] = useState(false);
+  const [permissionError, setPermissionError] = useState<string | null>(null);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -103,10 +108,6 @@ function StudentChatContent() {
         : null;
   const student =
     project?.students.find((item) => item.id === studentId) ?? null;
-  const canManageNotes = Boolean(
-    project && authenticatedId && project.user_id === authenticatedId
-  );
-
   useEffect(() => {
     let cancelled = false;
 
@@ -175,6 +176,43 @@ function StudentChatContent() {
     reloadKey,
     setProjects,
   ]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkProjectManagerAccess() {
+      if (!project || !authenticatedId) {
+        setCanManageNotes(false);
+        setPermissionError(null);
+        return;
+      }
+
+      try {
+        const canManage = await isProjectManager(
+          authenticatedId,
+          project.user_id
+        );
+        if (!active) return;
+        setCanManageNotes(canManage);
+        setPermissionError(
+          canManage ? null : "You do not have access to manage this project."
+        );
+      } catch (error) {
+        if (!active) return;
+        console.error("Unable to verify project note permissions.", error);
+        setCanManageNotes(false);
+        setPermissionError(
+          getErrorMessage(error, "Unable to verify project permissions.")
+        );
+      }
+    }
+
+    void checkProjectManagerAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [authenticatedId, project?.user_id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -487,6 +525,15 @@ function StudentChatContent() {
             className="rounded-xl border border-amber-400/15 bg-amber-500/[0.06] px-4 py-3 text-xs text-amber-200"
           >
             {userError}
+          </p>
+        )}
+
+        {permissionError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-amber-400/15 bg-amber-500/[0.06] px-4 py-3 text-xs text-amber-200"
+          >
+            {permissionError}
           </p>
         )}
 
