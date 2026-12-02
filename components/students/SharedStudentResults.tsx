@@ -741,7 +741,7 @@ export default function SharedStudentResults() {
           </div>
         </div>
 
-        <section className="relative overflow-hidden rounded-[28px] border border-blue-400/[0.12] bg-gradient-to-br from-[#11203A] via-[#0B1424] to-[#080D18] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.2)] sm:p-7">
+        <section className="relative overflow-hidden rounded-[28px] border border-blue-400/[0.12] bg-gradient-to-br from-[#11203A] via-[#0B1424] to-[#080D18] px-5 py-7 shadow-[0_24px_80px_rgba(0,0,0,0.2)] sm:px-7 sm:py-9">
           <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-blue-500/[0.08] blur-3xl" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[24px] border border-blue-300/15 bg-blue-500/[0.08] text-xl font-bold text-blue-200">
