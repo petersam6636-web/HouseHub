@@ -168,11 +168,6 @@ export default function RegisterPage() {
           <div className="form-field">
             <div className="password-label-row">
               <label htmlFor="password">Password</label>
-              {mode === "signin" && (
-                <Link className="forgot-password-link" href="/home/forget">
-                  Forgot password?
-                </Link>
-              )}
             </div>
             <div className="password-input-wrap">
               <input
