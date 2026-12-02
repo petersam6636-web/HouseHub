@@ -81,7 +81,10 @@ export default function SettingsPage() {
     if (!isProfileOpen && !isShareResultsOpen) return;
 
     const previousOverflow = document.body.style.overflow;
+    const rootElement = document.documentElement;
+    const previousRootOverflowX = rootElement.style.overflowX;
     document.body.style.overflow = "hidden";
+    if (isShareResultsOpen) rootElement.style.overflowX = "hidden";
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -93,6 +96,7 @@ export default function SettingsPage() {
     document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
+      rootElement.style.overflowX = previousRootOverflowX;
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [isProfileOpen, isShareResultsOpen]);
