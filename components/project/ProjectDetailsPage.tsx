@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -49,7 +48,6 @@ function formatDate(value: string | null) {
 export default function ProjectDetailsPage({
   projectId,
 }: ProjectDetailsPageProps) {
-  const router = useRouter();
   const { projects, setProjects, authenticatedId } = useApp();
 
   const isValidProjectId = isUuid(projectId);

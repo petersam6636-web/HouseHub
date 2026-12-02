@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -471,8 +471,31 @@ export default function SharedStudentResults() {
   const [activeTab, setActiveTab] = useState<ResultsTab>("overview");
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(event.target as Node)
+      ) {
+        setIsMoreOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsMoreOpen(false);
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -777,7 +800,10 @@ export default function SharedStudentResults() {
                   type="button"
                   role="tab"
                   aria-selected={activeTab === tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setIsMoreOpen(false);
+                  }}
                   className={`group flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-2.5 text-center transition ${
                     index > 1 ? "hidden sm:flex" : "flex"
                   } ${
@@ -801,7 +827,7 @@ export default function SharedStudentResults() {
                 </button>
               );
             })}
-            <div className="relative col-start-3 sm:hidden">
+            <div ref={moreMenuRef} className="relative col-start-3 sm:hidden">
               <button
                 type="button"
                 aria-expanded={isMoreOpen}
