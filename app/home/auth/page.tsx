@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AuthEntryButton from "@/components/AuthEntryButton";
 import { getSafeAuthReturnPath } from "@/lib/authRedirect";
 
@@ -8,6 +9,22 @@ type AuthOptionsPageProps = {
 };
 
 export default async function AuthOptionsPage({
+  searchParams,
+}: AuthOptionsPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-dvh items-center justify-center bg-[#05070D]">
+          <p className="text-sm text-slate-400">Loading sign-in options...</p>
+        </main>
+      }
+    >
+      <AuthOptionsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function AuthOptionsContent({
   searchParams,
 }: AuthOptionsPageProps) {
   const params = await searchParams;
