@@ -3,21 +3,33 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   Link2,
+  LoaderCircle,
   LogOut,
   Mail,
   ShieldCheck,
   UserRound,
+  X,
 } from "lucide-react";
 import Header from "@/components/Header";
 import AboutDeveloperCard from "@/components/AboutDeveloper";
 import SignOutConfirmation from "@/components/SignOutConfirmation";
 import { getAccountProfile, type AccountProfile } from "@/lib/accountProfile";
+import { getErrorMessage } from "@/lib/errorMessage";
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
+
+type ShareableProject = {
+  id: string;
+  title: string;
+  school_name: string;
+  academic_year: string;
+  logo_image: string | null;
+};
 
 function getInitials(name: string) {
   return (
@@ -32,10 +44,17 @@ function getInitials(name: string) {
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { authenticatedId } = useApp();
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isShareResultsOpen, setIsShareResultsOpen] = useState(false);
+  const [shareProjects, setShareProjects] = useState<ShareableProject[]>([]);
+  const [isLoadingShareProjects, setIsLoadingShareProjects] = useState(false);
+  const [shareProjectsError, setShareProjectsError] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -58,13 +77,16 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    if (!isProfileOpen) return;
+    if (!isProfileOpen && !isShareResultsOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsProfileOpen(false);
+      if (event.key === "Escape") {
+        setIsProfileOpen(false);
+        setIsShareResultsOpen(false);
+      }
     }
 
     document.addEventListener("keydown", closeOnEscape);
@@ -72,7 +94,36 @@ export default function SettingsPage() {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [isProfileOpen]);
+  }, [isProfileOpen, isShareResultsOpen]);
+
+  async function openShareResults() {
+    setIsShareResultsOpen(true);
+    setShareProjectsError(null);
+
+    if (!authenticatedId) {
+      setShareProjectsError("Sign in to choose one of your projects.");
+      return;
+    }
+
+    setIsLoadingShareProjects(true);
+    try {
+      const { data, error } = await supabase
+        .from("projects")
+        .select("id, title, school_name, academic_year, logo_image")
+        .eq("user_id", authenticatedId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setShareProjects((data ?? []) as ShareableProject[]);
+    } catch (error) {
+      console.error("Unable to load projects to share.", error);
+      setShareProjectsError(
+        getErrorMessage(error, "Unable to load your projects.")
+      );
+    } finally {
+      setIsLoadingShareProjects(false);
+    }
+  }
 
   const displayName = profile?.name || "HouseHub member";
   const email = profile?.email || "No email address available";
@@ -214,6 +265,30 @@ export default function SettingsPage() {
                 </Link>
               )}
 
+              {linksHref && (
+                <button
+                  type="button"
+                  onClick={() => void openShareResults()}
+                  className="group flex w-full items-center gap-4 rounded-[26px] border border-blue-400/[0.14] bg-gradient-to-r from-blue-500/[0.075] to-[#0B1424] p-5 text-left shadow-[0_18px_55px_rgba(0,0,0,0.16)] transition duration-200 hover:border-blue-400/30 hover:from-blue-500/[0.11] sm:p-6"
+                >
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-blue-400/15 bg-blue-500/[0.09] text-blue-300 transition group-hover:bg-blue-500/[0.15]">
+                    <Link2 size={20} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm font-semibold text-white">
+                      Share results
+                    </h2>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                      Choose a project and help a student find their results.
+                    </p>
+                  </div>
+                  <ArrowRight
+                    size={17}
+                    className="shrink-0 text-blue-300 transition group-hover:translate-x-1"
+                  />
+                </button>
+              )}
+
               <section className="flex flex-col gap-5 rounded-[26px] border border-white/[0.07] bg-[#0B1424] p-5 shadow-[0_18px_55px_rgba(0,0,0,0.14)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div className="flex items-start gap-3">
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-blue-400/10 bg-blue-500/[0.06] text-blue-300">
@@ -255,6 +330,125 @@ export default function SettingsPage() {
           )}
         </div>
       </main>
+
+      {isShareResultsOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="premium-scrollbar fixed inset-0 z-[1150] overflow-y-auto bg-[#05070D] text-white"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setIsShareResultsOpen(false);
+              }
+            }}
+          >
+            <div className="pointer-events-none absolute -right-36 -top-32 size-[30rem] rounded-full bg-blue-500/[0.07] blur-[140px]" />
+            <div className="pointer-events-none absolute -left-40 top-[34rem] size-[25rem] rounded-full bg-sky-500/[0.04] blur-[130px]" />
+
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="share-results-title"
+              className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-9"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-blue-300">
+                    HouseHub sharing
+                  </p>
+                  <h1
+                    id="share-results-title"
+                    className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
+                  >
+                    Share student results
+                  </h1>
+                  <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
+                    Select one of your projects. The student will confirm
+                    their identity before viewing their own results.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsShareResultsOpen(false)}
+                  aria-label="Close project picker"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {isLoadingShareProjects ? (
+                <div className="flex flex-1 items-center justify-center py-16 text-sm text-slate-400">
+                  <LoaderCircle
+                    size={18}
+                    className="mr-2 animate-spin text-blue-300"
+                  />
+                  Loading your projects...
+                </div>
+              ) : shareProjectsError ? (
+                <div
+                  role="alert"
+                  className="mt-8 rounded-2xl border border-rose-300/15 bg-rose-400/[0.06] p-5 text-sm text-rose-200"
+                >
+                  {shareProjectsError}
+                </div>
+              ) : shareProjects.length > 0 ? (
+                <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {shareProjects.map((project) => (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => {
+                        setIsShareResultsOpen(false);
+                        router.push(
+                          `/home/Find?id=${encodeURIComponent(project.id)}`
+                        );
+                      }}
+                      className="group flex min-h-32 items-center gap-4 rounded-2xl border border-white/[0.08] bg-[#0B1424]/90 p-4 text-left transition hover:border-blue-400/30 hover:bg-blue-500/[0.06]"
+                    >
+                      {project.logo_image ? (
+                        <img
+                          src={project.logo_image}
+                          alt=""
+                          className="size-12 shrink-0 rounded-xl border border-white/10 bg-[#080D18] object-cover"
+                        />
+                      ) : (
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-blue-400/15 bg-blue-500/[0.08] text-blue-300">
+                          <Link2 size={19} />
+                        </div>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-white">
+                          {project.title}
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-slate-400">
+                          {project.school_name}
+                        </span>
+                        <span className="mt-1 block truncate text-[10px] text-slate-500">
+                          {project.academic_year}
+                        </span>
+                      </span>
+                      <ArrowRight
+                        size={16}
+                        className="shrink-0 text-blue-300 transition group-hover:translate-x-1"
+                      />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-8 rounded-2xl border border-white/[0.07] bg-[#0B1424] px-5 py-12 text-center">
+                  <p className="text-sm font-semibold text-white">
+                    No projects to share yet
+                  </p>
+                  <p className="mt-2 text-xs leading-5 text-slate-400">
+                    Projects you own will appear here.
+                  </p>
+                </div>
+              )}
+            </section>
+          </div>,
+          document.body
+        )}
 
       {!isLoading && profile && (
         <>
