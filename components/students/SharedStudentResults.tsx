@@ -75,6 +75,7 @@ type SharedJob = {
   type: "Daily" | "Part-time";
   level: string;
   semester: string;
+  createdAt: string;
   assignedAt: string;
   days: string[];
   startTime: string | null;
@@ -84,7 +85,8 @@ type SharedJob = {
 type ResultsTab =
   | "overview"
   | "transactions"
-  | "jobs"
+  | "daily-jobs"
+  | "part-time-jobs"
   | "exeats"
   | "products"
   | "messages";
@@ -94,7 +96,8 @@ const uuidPattern =
 const tabItems: { id: ResultsTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: Activity },
   { id: "transactions", label: "Transactions", icon: CreditCard },
-  { id: "jobs", label: "Jobs", icon: BriefcaseBusiness },
+  { id: "daily-jobs", label: "Daily jobs", icon: CalendarDays },
+  { id: "part-time-jobs", label: "Part-time jobs", icon: BriefcaseBusiness },
   { id: "exeats", label: "Exeats", icon: DoorOpen },
   { id: "products", label: "Products", icon: Package },
   { id: "messages", label: "Messages", icon: MessageCircle },
@@ -289,25 +292,48 @@ function TransactionList({ transactions }: { transactions: Transaction[] }) {
   );
 }
 
-function JobList({ jobs }: { jobs: SharedJob[] }) {
+function JobList({
+  jobs,
+  currentJob,
+}: {
+  jobs: SharedJob[];
+  currentJob?: SharedJob;
+}) {
   if (!jobs.length) return <EmptyState>No job assignments found.</EmptyState>;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {jobs.map((job) => (
+      {jobs.map((job) => {
+        const isCurrent = currentJob?.id === job.id;
+        const accent =
+          job.type === "Daily"
+            ? "border-blue-400/20 bg-blue-500/[0.05] text-blue-200"
+            : "border-cyan-400/20 bg-cyan-500/[0.05] text-cyan-200";
+
+        return (
         <article
           key={job.id}
-          className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
+          className={`rounded-2xl border p-4 ${
+            isCurrent
+              ? accent
+              : "border-white/[0.06] bg-white/[0.02]"
+          }`}
         >
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-white">{job.name}</h3>
-              <p className="mt-1 text-xs text-blue-300">{job.type} job</p>
+              <p className="mt-1 text-xs text-slate-400">{job.type} job</p>
             </div>
-            <BriefcaseBusiness
-              size={17}
-              className="shrink-0 text-blue-300"
-            />
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <BriefcaseBusiness size={17} className="text-blue-300" />
+              {isCurrent && (
+                <span
+                  className={`rounded-full border px-2 py-1 text-[9px] font-semibold uppercase tracking-wide ${accent}`}
+                >
+                  Current {job.type.toLowerCase()} job
+                </span>
+              )}
+            </div>
           </div>
           {job.description && (
             <p className="mt-3 text-xs leading-5 text-slate-400">
@@ -337,8 +363,12 @@ function JobList({ jobs }: { jobs: SharedJob[] }) {
           <p className="mt-1 text-[10px] text-slate-600">
             Assigned {formatDate(job.assignedAt)}
           </p>
+          <p className="mt-1 text-[10px] text-slate-600">
+            Created {formatDate(job.createdAt)}
+          </p>
         </article>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -357,7 +387,7 @@ function ProductList({ products }: { products: Product[] }) {
             <img
               src={product.product_image}
               alt=""
-              className="h-36 w-full bg-[#080D18] object-cover"
+              className="h-56 w-full bg-[#080D18] object-cover"
             />
           ) : (
             <div className="flex h-28 items-center justify-center bg-[#080D18] text-blue-300">
@@ -513,21 +543,7 @@ export default function SharedStudentResults() {
       }
 
       try {
-        const { data: authData, error: authError } =
-          await supabase.auth.getUser();
-
-        if (authError && authError.name !== "AuthSessionMissingError") {
-          throw authError;
-        }
-
-        if (!authData.user) {
-          const nextPath = `/home/Find?id=${encodeURIComponent(projectId)}`;
-          router.replace(`/home/auth?next=${encodeURIComponent(nextPath)}`);
-          return;
-        }
-
         let access: {
-          userId?: string;
           projectId?: string;
           studentId?: string;
         } | null = null;
@@ -541,8 +557,7 @@ export default function SharedStudentResults() {
         }
 
         if (
-          access?.userId !== authData.user.id ||
-          access.projectId !== projectId ||
+          access?.projectId !== projectId ||
           access.studentId !== studentId
         ) {
           router.replace(`/home/Find?id=${encodeURIComponent(projectId)}`);
@@ -628,6 +643,7 @@ export default function SharedStudentResults() {
           type: "Daily" as const,
           level: assignment.level,
           semester: assignment.semester,
+          createdAt: job?.created_at ?? assignment.created_at,
           assignedAt: assignment.created_at,
           days: [],
           startTime: job?.start_time ?? null,
@@ -649,6 +665,7 @@ export default function SharedStudentResults() {
           type: "Part-time" as const,
           level: assignment.level,
           semester: assignment.semester,
+          createdAt: job?.created_at ?? assignment.created_at,
           assignedAt: assignment.created_at,
           days:
             job?.job_day
@@ -662,10 +679,15 @@ export default function SharedStudentResults() {
 
     return [...dailyJobs, ...partTimeJobs].sort(
       (first, second) =>
-        new Date(second.assignedAt).getTime() -
-        new Date(first.assignedAt).getTime()
+        new Date(second.createdAt).getTime() -
+        new Date(first.createdAt).getTime()
     );
   }, [project, student]);
+
+  const dailyJobs = assignedJobs.filter((job) => job.type === "Daily");
+  const partTimeJobs = assignedJobs.filter((job) => job.type === "Part-time");
+  const currentDailyJob = dailyJobs[0];
+  const currentPartTimeJob = partTimeJobs[0];
 
   if (isLoading) {
     return <Loading />;
@@ -786,7 +808,7 @@ export default function SharedStudentResults() {
           aria-label="Student results sections"
           className="relative"
         >
-          <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+          <div           className="grid grid-cols-3 gap-1 sm:grid-cols-7">
             {tabItems.map((tab, index) => {
               const Icon = tab.icon;
               return (
@@ -955,12 +977,21 @@ export default function SharedStudentResults() {
           </ReadOnlySection>
         )}
 
-        {activeTab === "jobs" && (
+        {activeTab === "daily-jobs" && (
           <ReadOnlySection
-            title="Assigned jobs"
+            title="Daily jobs"
+            icon={<CalendarDays size={15} />}
+          >
+            <JobList jobs={dailyJobs} currentJob={currentDailyJob} />
+          </ReadOnlySection>
+        )}
+
+        {activeTab === "part-time-jobs" && (
+          <ReadOnlySection
+            title="Part-time jobs"
             icon={<BriefcaseBusiness size={15} />}
           >
-            <JobList jobs={assignedJobs} />
+            <JobList jobs={partTimeJobs} currentJob={currentPartTimeJob} />
           </ReadOnlySection>
         )}
 

@@ -7,7 +7,7 @@ import { MoreVertical, Trash2, X } from "lucide-react";
 import { getErrorMessage } from "@/lib/projectService";
 
 type Props = {
-  entity: "project" | "student";
+  entity: "project" | "student" | "job";
   confirmationPhrase: string;
   description: string;
   onDelete: () => Promise<void>;

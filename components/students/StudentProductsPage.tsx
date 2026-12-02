@@ -872,7 +872,7 @@ function StudentProductsContent() {
                     key={product.id}
                     className="overflow-hidden rounded-[22px] border border-white/[0.07] bg-[#0b1424] shadow-[0_12px_40px_rgba(0,0,0,0.12)] transition-colors hover:border-blue-400/[0.16]"
                   >
-                    <div className="relative aspect-[4/3] bg-[#060d18]">
+                    <div className="relative aspect-square bg-[#060d18]">
                       {product.product_image ? (
                         <button
                           type="button"

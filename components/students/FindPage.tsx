@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -9,7 +9,6 @@ import {
   GraduationCap,
   LoaderCircle,
   Search,
-  ShieldCheck,
   X,
 } from "lucide-react";
 
@@ -31,8 +30,6 @@ export default function FindPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id") ?? searchParams.get("projectId");
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [fullName, setFullName] = useState("");
   const [emergencyNumber, setEmergencyNumber] = useState("");
   const [password, setPassword] = useState("");
@@ -42,46 +39,6 @@ export default function FindPage() {
   const [foundStudents, setFoundStudents] = useState<FoundStudent[]>([]);
   const [isResultsOpen, setIsResultsOpen] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    async function checkAuthentication() {
-      if (!projectId || !uuidPattern.test(projectId)) {
-        setErrorMessage("This project link is invalid or unavailable.");
-        setIsCheckingAuth(false);
-        return;
-      }
-
-      try {
-        const { data, error } = await supabase.auth.getUser();
-        if (error && error.name !== "AuthSessionMissingError") throw error;
-        if (!active) return;
-
-        if (!data.user) {
-          const nextPath = `/home/Find?id=${encodeURIComponent(projectId)}`;
-          router.replace(`/home/auth?next=${encodeURIComponent(nextPath)}`);
-          return;
-        }
-
-        setIsAuthenticated(true);
-      } catch (error) {
-        if (!active) return;
-        console.error("Unable to verify sign-in for student results.", error);
-        setErrorMessage(
-          getErrorMessage(error, "Unable to verify your sign-in.")
-        );
-      } finally {
-        if (active) setIsCheckingAuth(false);
-      }
-    }
-
-    void checkAuthentication();
-
-    return () => {
-      active = false;
-    };
-  }, [projectId, router]);
 
   async function handleFindStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,19 +58,6 @@ export default function FindPage() {
 
     setIsSearching(true);
     try {
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
-
-      if (authError && authError.name !== "AuthSessionMissingError") {
-        throw authError;
-      }
-
-      if (!authData.user) {
-        const nextPath = `/home/Find?id=${encodeURIComponent(projectId)}`;
-        router.replace(`/home/auth?next=${encodeURIComponent(nextPath)}`);
-        return;
-      }
-
       const { data, error } = await supabase
         .from("student_details")
         .select("id, full_name, index_number, profile_image")
@@ -149,17 +93,7 @@ export default function FindPage() {
     if (!projectId) return;
 
     try {
-      const { data, error } = await supabase.auth.getUser();
-      if (error && error.name !== "AuthSessionMissingError") throw error;
-
-      if (!data.user) {
-        const nextPath = `/home/Find?id=${encodeURIComponent(projectId)}`;
-        router.replace(`/home/auth?next=${encodeURIComponent(nextPath)}`);
-        return;
-      }
-
       const access = {
-        userId: data.user.id,
         projectId,
         studentId: student.id,
         createdAt: Date.now(),
@@ -180,35 +114,6 @@ export default function FindPage() {
         getErrorMessage(error, "Unable to open the student results page.")
       );
     }
-  }
-
-  if (isCheckingAuth) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] px-4 text-sm text-slate-400">
-        <LoaderCircle size={18} className="mr-2 animate-spin text-blue-300" />
-        Checking your sign-in...
-      </main>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#0b1220] px-4 text-white">
-        <section className="w-full max-w-md rounded-[28px] border border-white/[0.08] bg-[#0B1424] p-6 text-center">
-          <ShieldCheck className="mx-auto text-blue-300" size={24} />
-          <h1 className="mt-4 text-lg font-semibold">Sign-in required</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            Sign in to continue to the student results search.
-          </p>
-          <Link
-            href="/home/auth"
-            className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-500"
-          >
-            Continue to sign in
-          </Link>
-        </section>
-      </main>
-    );
   }
 
   return (

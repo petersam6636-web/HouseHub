@@ -24,6 +24,7 @@ import JobList from "./JobList";
 import JobSchedulePanel from "./JobSchedulePanel";
 import StudentJobAssignmentsPanel from "./StudentJobAssignmentsPanel";
 import JobSchedulingModal from "./JobSchedulingModal";
+import { supabase } from "@/lib/supabase-client";
 
 type JobsDashboardProps = {
   project: ProjectWithRelations;
@@ -110,6 +111,37 @@ export default function JobsDashboard({
             ),
           ],
         };
+      })
+    );
+  };
+
+  const handleJobDeleted = async (job: DailyJob | PartTimeJob) => {
+    const table = "job_day" in job ? "part_time_jobs" : "daily_jobs";
+    const { error } = await supabase
+      .from(table)
+      .delete()
+      .eq("id", job.id)
+      .eq("project_id", project.id);
+
+    if (error) throw error;
+
+    setProjects((currentProjects) =>
+      currentProjects.map((currentProject) => {
+        if (currentProject.id !== project.id) return currentProject;
+
+        return "job_day" in job
+          ? {
+              ...currentProject,
+              part_time_jobs: currentProject.part_time_jobs.filter(
+                (currentJob) => currentJob.id !== job.id
+              ),
+            }
+          : {
+              ...currentProject,
+              daily_jobs: currentProject.daily_jobs.filter(
+                (currentJob) => currentJob.id !== job.id
+              ),
+            };
       })
     );
   };
@@ -232,6 +264,7 @@ export default function JobsDashboard({
                     jobs={dailyJobs}
                     jobType="daily"
                     assignmentCounts={assignmentCounts}
+                    onDelete={handleJobDeleted}
                   />
                 )}
 
@@ -240,6 +273,7 @@ export default function JobsDashboard({
                     jobs={partTimeJobs}
                     jobType="part-time"
                     assignmentCounts={assignmentCounts}
+                    onDelete={handleJobDeleted}
                   />
                 )}
 

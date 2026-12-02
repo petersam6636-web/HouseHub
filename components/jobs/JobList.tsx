@@ -13,11 +13,13 @@ import type {
   DailyJob,
   PartTimeJob,
 } from "@/types";
+import DeleteConfirmationMenu from "@/components/DeleteConfirmationMenu";
 
 type JobListProps = {
   jobs: (DailyJob | PartTimeJob)[];
   jobType: "daily" | "part-time";
   assignmentCounts: Record<string, number>;
+  onDelete: (job: DailyJob | PartTimeJob) => Promise<void>;
 };
 
 function formatTime(value: string | null) {
@@ -39,6 +41,7 @@ export default function JobList({
   jobs,
   jobType,
   assignmentCounts,
+  onDelete,
 }: JobListProps) {
   const [expandedJob, setExpandedJob] = useState<string | null>(
     null
@@ -83,15 +86,23 @@ export default function JobList({
             return (
               <article
                 key={job.id}
-                className="min-w-0 overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#0B1424] shadow-[0_12px_40px_rgba(0,0,0,0.12)] transition-colors hover:border-blue-400/[0.16]"
+                className="relative min-w-0 overflow-visible rounded-[24px] border border-white/[0.07] bg-[#0B1424] shadow-[0_12px_40px_rgba(0,0,0,0.12)] transition-colors hover:border-blue-400/[0.16]"
               >
+                <div className="absolute right-3 top-3 z-20">
+                  <DeleteConfirmationMenu
+                    entity="job"
+                    confirmationPhrase="delete this job"
+                    description={`This will permanently delete "${job.job_name}" and may remove any student assignments linked to it.`}
+                    onDelete={() => onDelete(job)}
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedJob(expanded ? null : job.id)
                   }
                   aria-expanded={expanded}
-                  className="w-full p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-5"
+                  className="w-full p-4 pr-14 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-5 sm:pr-16"
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400">
