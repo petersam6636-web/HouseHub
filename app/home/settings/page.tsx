@@ -337,7 +337,7 @@ export default function SettingsPage() {
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="premium-scrollbar fixed inset-0 z-[1150] overflow-y-auto bg-[#05070D] text-white"
+            className="premium-scrollbar fixed inset-0 z-[1150] overflow-x-hidden overflow-y-auto bg-[#05070D] text-white"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 setIsShareResultsOpen(false);
