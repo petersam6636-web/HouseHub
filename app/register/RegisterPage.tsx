@@ -30,7 +30,7 @@ async function getAdminPath(userId: string) {
   const { data, error } = await supabase
     .from("Admins")
     .select("admin_id")
-    .eq("admin_id", userId)
+    .limit(1)
     .maybeSingle();
 
   if (error) {
@@ -38,7 +38,7 @@ async function getAdminPath(userId: string) {
   }
 
   return data?.admin_id === userId
-    ? `/home/admin?id=${encodeURIComponent(userId)}`
+    ? `/home/admins?id=${encodeURIComponent(userId)}`
     : null;
 }
 

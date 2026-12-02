@@ -26,7 +26,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const { data: admin, error: adminError } = await supabase
     .from("Admins")
     .select("admin_id")
-    .eq("admin_id", id)
+    .limit(1)
     .maybeSingle();
 
   if (adminError) {
