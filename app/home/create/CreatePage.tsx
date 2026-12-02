@@ -442,15 +442,13 @@ export default function CreateProject() {
               </p>
             </div>
 
-          <div className="md:grid items-start md:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)]">
+          <div className="md:grid md:items-stretch md:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)]">
           {/* LEFT: Form */}
           <section className="relative min-w-0 p-4 sm:p-6 lg:p-6">
             {/* Form card */}
             <div className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#070D16]/65">
               <form onSubmit={handleSubmit}>
-                <div
-                  className="min-h-[350px] px-4 py-5 sm:min-h-[360px] sm:px-5 sm:py-6"
-                >
+                <div className="min-h-[480px] px-4 py-5 sm:px-5 sm:py-6">
                   {step === 0 ? (
                     <div
                       key={step}
@@ -875,15 +873,15 @@ export default function CreateProject() {
           </section>
 
           {/* RIGHT: House management dashboard illustration */}
-          <aside className="relative hidden min-w-0 items-center justify-center px-5 py-5 md:flex lg:px-7 lg:py-6">
+          <aside className="relative hidden min-w-0 items-stretch justify-center px-5 py-5 md:flex lg:px-7 lg:py-6">
             <div
               ref={previewRef}
-              className="order-2 relative mx-auto w-full max-w-[390px] md:order-none md:mx-0 md:flex-1 lg:max-w-[430px]"
+              className="order-2 relative mx-auto w-full max-w-[390px] md:order-none md:mx-0 md:flex md:h-full md:flex-1 md:flex-col md:justify-center lg:max-w-[430px]"
             >
               <div className="pointer-events-none absolute inset-4 rounded-[2.5rem] bg-blue-600/[0.20] blur-[65px]" />
 
-              <div className="relative rounded-[1.7rem] border border-blue-400/[0.18] bg-gradient-to-br from-[#111E33] via-[#0B1220] to-[#080D17] p-3.5 shadow-[0_25px_80px_rgba(0,0,0,0.6),0_0_45px_rgba(37,99,235,0.12)] sm:p-4">
-                <div className="mb-3 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5">
+              <div className="relative flex flex-col justify-between rounded-[1.7rem] border border-blue-400/[0.18] bg-gradient-to-br from-[#111E33] via-[#0B1220] to-[#080D17] p-3.5 shadow-[0_25px_80px_rgba(0,0,0,0.6),0_0_45px_rgba(37,99,235,0.12)] md:h-full sm:p-4">
+                <div className="mb-3 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 md:mb-0">
                   <div className="flex items-center gap-2">
                     <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300">
                       <House size={14} />
@@ -900,7 +898,7 @@ export default function CreateProject() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-[1.05fr_0.95fr] gap-3">
+                <div className="grid grid-cols-[1.05fr_0.95fr] gap-3 md:flex-1 md:items-center">
                   <div className="relative overflow-hidden rounded-2xl border border-blue-400/[0.13] bg-[#080F1C]/90 p-3">
                     <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-blue-500/[0.12] blur-2xl" />
 
@@ -973,7 +971,7 @@ export default function CreateProject() {
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="mt-3 grid grid-cols-3 gap-2 md:mt-0">
                   {[Wallet, ClipboardCheck, MessageCircle].map((Icon, index) => (
                     <div
                       key={index}

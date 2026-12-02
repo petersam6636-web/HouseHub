@@ -491,7 +491,7 @@ export default function Header() {
           className={`fixed inset-0 z-[100] flex overflow-hidden bg-black/65 backdrop-blur-sm ${
             isProjectPickerExpanded
               ? "items-center justify-center p-0 sm:p-4"
-              : "items-start justify-center px-3 pb-4 pt-[84px] sm:px-5"
+              : "items-start justify-center px-3 pb-4 pt-[72px] sm:px-5"
           }`}
           style={{ animation: "househub-backdrop-in 200ms ease-out both" }}
           onMouseDown={(event) => {
@@ -508,7 +508,7 @@ export default function Header() {
             className={`flex w-full flex-col overflow-hidden border border-blue-400/15 bg-[#0B1424] shadow-[0_28px_90px_rgba(0,0,0,0.65)] ${
               isProjectPickerExpanded
                 ? "h-dvh max-w-6xl rounded-none sm:h-[calc(100dvh-2rem)] sm:rounded-[24px]"
-                : "max-h-[calc(100dvh-100px)] max-w-2xl rounded-[24px]"
+                : "max-h-[calc(100dvh-88px)] max-w-2xl rounded-[24px]"
             }`}
             style={{ animation: "househub-modal-in 200ms ease-out both" }}
           >
@@ -611,15 +611,15 @@ export default function Header() {
                           if (destination) router.prefetch(destination);
                         }}
                         onClick={() => openProject(project)}
-                        className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#080E19] p-3 text-left transition hover:border-blue-400/25 hover:bg-blue-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-4 sm:p-4"
+                        className="group flex w-full items-center gap-2.5 rounded-2xl border border-white/[0.06] bg-[#080E19] p-2.5 text-left transition hover:border-blue-400/25 hover:bg-blue-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-3 sm:p-3"
                       >
-                        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-400/15 bg-blue-500/[0.08] sm:size-14">
+                        <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-400/15 bg-blue-500/[0.08] sm:size-12">
                           {project.logo_image ? (
                             <Image
                               src={project.logo_image}
                               alt=""
-                              width={56}
-                              height={56}
+                              width={48}
+                              height={48}
                               unoptimized
                               className="size-full object-cover"
                             />

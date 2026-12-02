@@ -11,7 +11,6 @@ import {
   Mail,
   ShieldCheck,
   UserRound,
-  X,
 } from "lucide-react";
 import Header from "@/components/Header";
 import AboutDeveloperCard from "@/components/AboutDeveloper";
@@ -286,14 +285,6 @@ export default function SettingsPage() {
                   aria-label="About the developer"
                   className="premium-scrollbar relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto text-white"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setIsProfileOpen(false)}
-                    aria-label="Close developer card"
-                    className="absolute right-0 top-12 z-30 flex size-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1424] text-slate-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
-                  >
-                    <X size={16} />
-                  </button>
                   <AboutDeveloperCard />
                 </section>
               </div>,
