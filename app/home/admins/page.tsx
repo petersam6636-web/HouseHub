@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ADMIN_USER_ID } from "@/lib/adminAccess";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -8,7 +9,21 @@ type AdminPageProps = {
   }>;
 };
 
-export default async function AdminPage({ searchParams }: AdminPageProps) {
+export default function AdminPage({ searchParams }: AdminPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-dvh p-8">
+          <p>Loading admin...</p>
+        </main>
+      }
+    >
+      <AdminPageContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function AdminPageContent({ searchParams }: AdminPageProps) {
   const { id } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const {
