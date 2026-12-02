@@ -806,9 +806,9 @@ export default function SharedStudentResults() {
         <div
           role="tablist"
           aria-label="Student results sections"
-          className="relative mx-auto w-full max-w-5xl"
+          className="relative mx-auto w-full max-w-xl"
         >
-          <div className="grid grid-cols-3 gap-1 md:grid-cols-4 lg:grid-cols-7">
+          <div className="grid grid-cols-3 gap-1 md:grid-cols-4">
             {tabItems.map((tab, index) => {
               const Icon = tab.icon;
               return (
@@ -825,7 +825,7 @@ export default function SharedStudentResults() {
                     index === 2
                       ? "hidden md:flex"
                       : index > 2
-                        ? "hidden lg:flex"
+                        ? "hidden"
                         : "flex"
                   } ${
                     activeTab === tab.id
@@ -850,7 +850,7 @@ export default function SharedStudentResults() {
             })}
             <div
               ref={moreMenuRef}
-              className="relative col-start-3 md:col-start-4 lg:hidden"
+              className="relative col-start-3 md:col-start-4"
             >
               <button
                 type="button"

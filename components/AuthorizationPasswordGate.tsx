@@ -35,7 +35,9 @@ export default function AuthorizationPasswordGate({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const isAuthenticationPage =
-    pathname === "/home/register" || pathname.startsWith("/home/forget");
+    pathname === "/home/register" ||
+    pathname === "/home/resetpassword" ||
+    pathname.startsWith("/home/forget");
   const isSharedStudentResultsPage =
     pathname === "/home/Find" || pathname === "/home/shared-student";
   const isOpen =
