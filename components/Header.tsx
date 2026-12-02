@@ -271,7 +271,7 @@ export default function Header() {
   return (
     <>
       <header className="sticky top-0 z-50 h-[72px] w-full border-b border-white/[0.06] bg-[#05070D]/95 shadow-[0_8px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-        <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4 lg:px-8">
+        <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4 lg:px-8">
           <Link
             href="/home#home"
             className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5"
@@ -507,7 +507,7 @@ export default function Header() {
             aria-labelledby="project-picker-title"
             className={`flex w-full flex-col overflow-hidden border border-blue-400/15 bg-[#0B1424] shadow-[0_28px_90px_rgba(0,0,0,0.65)] ${
               isProjectPickerExpanded
-                ? "h-dvh max-w-7xl rounded-none sm:h-[calc(100dvh-2rem)] sm:rounded-[24px]"
+                ? "h-dvh max-w-6xl rounded-none sm:h-[calc(100dvh-2rem)] sm:rounded-[24px]"
                 : "max-h-[calc(100dvh-88px)] max-w-2xl rounded-[24px]"
             }`}
             style={{ animation: "househub-modal-in 200ms ease-out both" }}

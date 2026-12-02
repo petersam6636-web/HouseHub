@@ -687,7 +687,7 @@ export default function StudentTransactionsPage() {
       <Header />
 
       <main className="px-3 py-5 sm:px-5 sm:py-7">
-        <div className="mx-auto max-w-7xl space-y-6">
+        <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
           <header className="flex flex-row items-center justify-between gap-3">
             <button

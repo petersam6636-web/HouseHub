@@ -345,7 +345,7 @@ export default function StudentsPage() {
 
   return (
     <main className="w-full px-3 py-3 text-white sm:px-5 sm:py-5 lg:px-8">
-      <div className="mx-auto w-full max-w-7xl space-y-4">
+      <div className="mx-auto w-full max-w-6xl space-y-4">
         <Link
           href={`/home/${project.id}`}
           className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"

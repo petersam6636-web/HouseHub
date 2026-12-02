@@ -386,7 +386,7 @@ function TransactionMessagesContent() {
       <Header />
 
       <main className="px-3 py-5 sm:px-5 sm:py-7">
-        <div className="mx-auto w-full max-w-7xl space-y-6">
+        <div className="mx-auto w-full max-w-6xl space-y-6">
           <header className="flex flex-wrap items-start gap-3 sm:gap-4">
             <button
               type="button"

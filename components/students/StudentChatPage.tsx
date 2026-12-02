@@ -403,7 +403,7 @@ function StudentChatContent() {
     return (
       <>
         <Header />
-        <main className="mx-auto w-full max-w-7xl px-3 py-6 text-white sm:px-5 sm:py-8 lg:px-8">
+        <main className="mx-auto w-full max-w-6xl px-3 py-6 text-white sm:px-5 sm:py-8 lg:px-8">
           <Link
             href={backHref}
             className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"
@@ -439,7 +439,7 @@ function StudentChatContent() {
   return (
     <>
       <Header />
-      <main className="mx-auto flex min-h-[calc(100vh-72px)] w-full max-w-7xl flex-col gap-5 px-3 py-5 pb-24 text-white sm:px-5 sm:py-7 sm:pb-24 lg:px-8">
+      <main className="mx-auto flex min-h-[calc(100vh-72px)] w-full max-w-6xl flex-col gap-5 px-3 py-5 pb-24 text-white sm:px-5 sm:py-7 sm:pb-24 lg:px-8">
         <Link
           href={backHref}
           className="group inline-flex w-fit items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0b1424] px-3.5 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/30 hover:text-white"

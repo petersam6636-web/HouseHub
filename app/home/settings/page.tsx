@@ -88,7 +88,7 @@ export default function SettingsPage() {
         <div className="pointer-events-none absolute -right-36 -top-32 size-[30rem] rounded-full bg-blue-500/[0.07] blur-[140px]" />
         <div className="pointer-events-none absolute -left-40 top-[34rem] size-[25rem] rounded-full bg-sky-500/[0.04] blur-[130px]" />
 
-        <div className="relative mx-auto w-full max-w-7xl">
+        <div className="relative mx-auto w-full max-w-6xl">
           <Link
             href="/home/project"
             className="mb-7 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 text-xs font-medium text-slate-300 transition hover:border-blue-400/25 hover:bg-white/[0.06] hover:text-white"

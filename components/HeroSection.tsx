@@ -37,8 +37,8 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.025)_1px,transparent_1px)] [background-size:24px_24px]" />
       </div>
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-10 md:flex-row md:items-start md:justify-between md:gap-8 lg:gap-12">
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-10 md:flex-row md:items-start md:justify-between md:gap-8 lg:gap-12">
           {/* LEFT: Compact hero content */}
           <div className="order-1 w-full max-w-[460px] -mt-2 text-center md:order-none md:flex-1 md:text-left">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-500/[0.08] px-3 py-1.5">

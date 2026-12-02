@@ -262,7 +262,7 @@
 //       <Header />
 
 //       <main className="min-h-[calc(100vh-72px)] w-full px-3 py-5 text-white sm:px-5 sm:py-8 lg:px-8">
-//         <div className="mx-auto w-full max-w-7xl">
+//         <div className="mx-auto w-full max-w-6xl">
 //           {/* Back navigation */}
 //           <Link
 //             href={`/home/${projectId}/students?id=${projectId}`}
