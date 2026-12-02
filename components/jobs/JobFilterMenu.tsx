@@ -60,14 +60,12 @@ export default function JobFilterMenu<T extends string>({
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={() => setIsOpen((open) => !open)}
-        className={`group flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center text-slate-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${
+        className={`group flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center text-slate-400 outline-none transition-colors focus-visible:ring-0 ${
           isOpen ? "text-blue-300" : ""
         }`}
       >
         <span
-          className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14] ${
-            isOpen ? "ring-2 ring-inset ring-blue-400/50" : ""
-          }`}
+          className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14]"
         >
           <MoreHorizontal size={20} />
         </span>

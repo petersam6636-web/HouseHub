@@ -372,7 +372,7 @@ export default function JobSchedulingModal({
                 <button
                   type="button"
                   onClick={() => chooseJobType("daily")}
-                  className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0B1424] p-4 text-center transition hover:border-blue-400/25 hover:bg-blue-500/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0B1424] p-4 text-center outline-none transition hover:border-blue-400/25 hover:bg-blue-500/[0.06] focus-visible:ring-0"
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-400/[0.12] bg-blue-500/[0.08] text-blue-400 transition-colors group-hover:bg-blue-500/[0.14]">
                     <CalendarDays size={19} />
@@ -385,7 +385,7 @@ export default function JobSchedulingModal({
                 <button
                   type="button"
                   onClick={() => chooseJobType("part_time")}
-                  className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0B1424] p-4 text-center transition hover:border-cyan-400/25 hover:bg-cyan-500/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0B1424] p-4 text-center outline-none transition hover:border-cyan-400/25 hover:bg-cyan-500/[0.05] focus-visible:ring-0"
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/[0.12] bg-cyan-500/[0.08] text-cyan-300 transition-colors group-hover:bg-cyan-500/[0.14]">
                     <BriefcaseBusiness size={19} />

@@ -108,14 +108,12 @@ export default function JobNavigations({
                   : onCreate(item.id)
               }
               aria-pressed={active}
-              className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`group flex min-w-0 flex-col items-center gap-2 rounded-2xl py-3 text-center outline-none transition-colors focus-visible:ring-0 ${
                 active ? "text-blue-300" : "text-slate-400"
               }`}
             >
               <span
-                className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]} ${
-                  active ? "ring-2 ring-inset ring-blue-400/50" : ""
-                }`}
+                className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${accentClasses[item.accent]}`}
               >
                 <Icon size={20} />
               </span>

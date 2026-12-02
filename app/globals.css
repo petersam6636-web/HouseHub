@@ -224,6 +224,67 @@ a {
     0 28px 72px rgb(0 0 0 / 38%);
 }
 
+.auth-oauth-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.auth-oauth-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.auth-oauth-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.auth-oauth-google {
+  background: #fff;
+  color: #1e293b;
+}
+
+.auth-oauth-google:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.auth-oauth-github {
+  background: rgb(255 255 255 / 4%);
+  color: var(--foreground);
+}
+
+.auth-oauth-github:hover:not(:disabled) {
+  background: rgb(255 255 255 / 8%);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+  content: "";
+}
+
 .register-brand {
   display: flex;
   align-items: center;

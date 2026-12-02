@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { Github, LoaderCircle } from "lucide-react";
 import gsap from 'gsap'
 import {useGSAP} from '@gsap/react';
 import { supabase } from "@/lib/supabase-client";
@@ -17,17 +18,22 @@ import {
 } from "@/lib/passwordValidation";
 
 type AuthMode = "signin" | "signup";
-type PendingAction = "email" | null;
+type PendingAction = "email" | "google" | "github" | null;
 
 const linkPathPattern =
   /^\/home\/link\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const qrPathPattern =
   /^\/home\/link\?id=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const studentFindPathPattern =
+  /^\/home\/find\?projectId=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getPostAuthPath() {
   const nextPath = new URLSearchParams(window.location.search).get("next");
 
-  return nextPath && (linkPathPattern.test(nextPath) || qrPathPattern.test(nextPath))
+  return nextPath &&
+    (linkPathPattern.test(nextPath) ||
+      qrPathPattern.test(nextPath) ||
+      studentFindPathPattern.test(nextPath))
     ? nextPath
     : "/home";
 }
@@ -48,6 +54,33 @@ export default function RegisterPage() {
   const setError = (message: string) => {
     setFeedbackType("error");
     setFeedback(message);
+  };
+
+  const handleOAuthSignIn = async (provider: "google" | "github") => {
+    setPendingAction(provider);
+    setFeedback("");
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: new URL(
+            getPostAuthPath(),
+            window.location.origin
+          ).toString(),
+        },
+      });
+
+      if (error) throw error;
+    } catch (error) {
+      console.error(`Unable to start ${provider} sign-in.`, error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : `Unable to start ${provider} sign-in. Please try again.`
+      );
+      setPendingAction(null);
+    }
   };
 
   const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -154,6 +187,59 @@ export default function RegisterPage() {
               : "A simpler way to manage your home."}
           </p>
         </header>
+
+        <div className="auth-oauth-options">
+          <button
+            type="button"
+            onClick={() => void handleOAuthSignIn("google")}
+            disabled={isPending}
+            className="auth-oauth-button auth-oauth-google"
+          >
+            {pendingAction === "google" ? (
+              <LoaderCircle size={17} className="animate-spin" />
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5">
+                <path
+                  fill="#4285F4"
+                  d="M19.6 10.23c0-.68-.06-1.36-.18-2H10v3.79h5.39a4.62 4.62 0 0 1-2 3.03v2.47h3.23c1.9-1.75 2.98-4.33 2.98-7.29Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M10 20c2.7 0 4.97-.9 6.62-2.48l-3.23-2.47c-.9.6-2.05.96-3.39.96-2.6 0-4.8-1.76-5.59-4.13H1.08v2.55A10 10 0 0 0 10 20Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M4.41 11.88a6.02 6.02 0 0 1 0-3.76V5.57H1.08a10 10 0 0 0 0 8.86l3.33-2.55Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M10 3.99c1.47 0 2.79.5 3.82 1.5l2.86-2.86C14.96.99 12.7 0 10 0a10 10 0 0 0-8.92 5.57l3.33 2.55C5.2 5.75 7.4 3.99 10 3.99Z"
+                />
+              </svg>
+            )}
+            {pendingAction === "google"
+              ? "Connecting to Google..."
+              : "Continue with Google"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleOAuthSignIn("github")}
+            disabled={isPending}
+            className="auth-oauth-button auth-oauth-github"
+          >
+            {pendingAction === "github" ? (
+              <LoaderCircle size={17} className="animate-spin" />
+            ) : (
+              <Github size={18} />
+            )}
+            {pendingAction === "github"
+              ? "Connecting to GitHub..."
+              : "Continue with GitHub"}
+          </button>
+        </div>
+        <div className="auth-divider">
+          <span>or use email</span>
+        </div>
 
         <form className="auth-form" onSubmit={handleEmailSubmit}>
           <div className="form-field">
