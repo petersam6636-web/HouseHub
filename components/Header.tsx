@@ -75,9 +75,6 @@ export default function Header() {
     isResolved: false,
     user: null,
   });
-  const [currentPath, setCurrentPath] = useState(() =>
-    typeof window === "undefined" ? "" : window.location.pathname
-  );
   const [quickAction, setQuickAction] = useState<QuickAction | null>(null);
   const [projectSearch, setProjectSearch] = useState("");
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
@@ -133,8 +130,7 @@ export default function Header() {
   }, [setAuthenticatedId]);
 
   useEffect(() => {
-    function updatePath(path: string) {
-      setCurrentPath(path);
+    function resetNavigation() {
       setQuickAction(null);
       setIsProjectPickerExpanded(false);
       setProjectSearch("");
@@ -142,7 +138,7 @@ export default function Header() {
     }
 
     function handlePopState() {
-      updatePath(window.location.pathname);
+      resetNavigation();
     }
 
     function handleInternalLinkClick(event: MouseEvent) {
@@ -164,7 +160,7 @@ export default function Header() {
 
       const destination = new URL(anchor.href, window.location.origin);
       if (destination.origin === window.location.origin) {
-        updatePath(destination.pathname);
+        resetNavigation();
       }
     }
 
@@ -242,14 +238,6 @@ export default function Header() {
     }
   }
 
-  function isActive(action: QuickAction) {
-    if (action === "Students") {
-      return currentPath.endsWith("/students") || currentPath === "/home/students";
-    }
-    if (action === "Jobs") return currentPath === "/home/jobs";
-    return currentPath === "/home/wholemessage";
-  }
-
   function openProject(project: ProjectWithRelations) {
     const destination = getProjectDestination(quickAction, project);
     if (!destination) return;
@@ -257,7 +245,6 @@ export default function Header() {
     setQuickAction(null);
     setIsProjectPickerExpanded(false);
     setProjectSearch("");
-    setCurrentPath(destination.split("?")[0]);
     router.push(destination);
   }
 
@@ -297,10 +284,6 @@ export default function Header() {
             >
               {navigation.map((item) => {
                 const Icon = item.icon;
-                const active = isActive(item.name);
-                const className = `group flex items-center justify-center rounded-xl text-slate-400 transition-colors duration-200 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                  active ? "bg-blue-600/15 text-blue-300" : ""
-                }`;
 
                 return (
                   <button
@@ -310,7 +293,7 @@ export default function Header() {
                     aria-haspopup="dialog"
                     aria-expanded={quickAction === item.name}
                     onClick={() => void openProjectPicker(item.name)}
-                    className={`${className} size-9 sm:hidden`}
+                    className="group flex size-9 items-center justify-center rounded-xl text-slate-400 transition-colors duration-200 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:hidden"
                   >
                     <Icon size={18} />
                   </button>
@@ -324,11 +307,7 @@ export default function Header() {
                   aria-haspopup="dialog"
                   aria-expanded={quickAction === item.name}
                   onClick={() => void openProjectPicker(item.name)}
-                  className={`hidden whitespace-nowrap rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:block md:hidden sm:px-2.5 sm:text-xs ${
-                    isActive(item.name)
-                      ? "bg-blue-600/15 text-blue-300"
-                      : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
-                  }`}
+                  className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-[11px] font-semibold text-slate-400 transition-colors duration-200 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:block md:hidden sm:px-2.5 sm:text-xs"
                 >
                   {item.name}
                 </button>
@@ -343,11 +322,7 @@ export default function Header() {
                     aria-haspopup="dialog"
                     aria-expanded={quickAction === item.name}
                     onClick={() => void openProjectPicker(item.name)}
-                    className={`hidden items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:flex lg:px-4 ${
-                      isActive(item.name)
-                        ? "bg-blue-600/15 text-blue-300"
-                        : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
-                    }`}
+                    className="hidden items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors duration-200 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:flex lg:px-4"
                   >
                     <Icon size={16} />
                     {item.name}
@@ -358,7 +333,6 @@ export default function Header() {
               <Link
                 href="/home/settings"
                 aria-label="Settings"
-                onClick={() => setCurrentPath("/home/settings")}
                 className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex md:hidden sm:text-xs"
               >
                 Settings
