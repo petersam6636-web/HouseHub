@@ -26,6 +26,22 @@ function getPostAuthPath() {
   return getSafeAuthReturnPath(nextPath) ?? "/home";
 }
 
+async function getAdminPath(userId: string) {
+  const { data, error } = await supabase
+    .from("Admins")
+    .select("admin_id")
+    .eq("admin_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Unable to verify admin access: ${error.message}`);
+  }
+
+  return data?.admin_id === userId
+    ? `/home/admin?id=${encodeURIComponent(userId)}`
+    : null;
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   const pageRef = useRef<HTMLElement>(null);
@@ -58,13 +74,19 @@ export default function RegisterPage() {
       const postAuthPath = getPostAuthPath();
 
       if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           setError(error.message);
           return;
         }
 
-        router.replace(postAuthPath);
+        if (!data.user) {
+          setError("Sign in succeeded, but no user account was returned.");
+          return;
+        }
+
+        const adminPath = await getAdminPath(data.user.id);
+        router.replace(adminPath ?? postAuthPath);
         return;
       }
 
@@ -85,7 +107,10 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        router.replace(postAuthPath);
+        const adminPath = data.user
+          ? await getAdminPath(data.user.id)
+          : null;
+        router.replace(adminPath ?? postAuthPath);
         return;
       }
 
